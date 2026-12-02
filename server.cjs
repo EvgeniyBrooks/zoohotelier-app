@@ -35,7 +35,7 @@ const REWRITES = Object.freeze({
 const ENDPOINTS = new Set([
   'admin-cohorts','club-diagnostic','club-lessons','club-members',
   'club-progress','club-shop','club-trial','club-video-token',
-  'member-materials','stream-token','telegram-auth','club-journey','telegram-bot'
+  'care-playback','member-materials','stream-token','telegram-auth','club-journey','telegram-bot'
 ]);
 
 const MIME = Object.freeze({
@@ -148,6 +148,7 @@ async function serveApi(req,res,pathname,url) {
   req.originalUrl=req.url;
   res.setHeader('Cache-Control','private, no-store');
   if(!['GET','HEAD'].includes(req.method))await prepareBody(req);
+  require('./lib/noya-care-signals.cjs').observe(req,res,endpoint);
   const handler=await handlerFor(endpoint);
   await handler(req,res);
   if(!res.writableEnded)res.end();

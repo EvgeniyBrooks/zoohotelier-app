@@ -49,7 +49,7 @@ test('Static HEAD and method restrictions are respected',async()=>{
 });
 
 test('registered API endpoints include club access and every legacy rewrite has a destination',()=>{
- assert.deepEqual([...ENDPOINTS].sort(), ['admin-cohorts','club-diagnostic','club-journey','club-lessons','club-members','club-progress','club-shop','club-trial','club-video-token','member-materials','stream-token','telegram-auth','telegram-bot'].sort());
+ assert.deepEqual([...ENDPOINTS].sort(), ['admin-cohorts','care-playback','club-diagnostic','club-journey','club-lessons','club-members','club-progress','club-shop','club-trial','club-video-token','member-materials','stream-token','telegram-auth','telegram-bot'].sort());
  for(const [old,[target]] of Object.entries(REWRITES)){
   assert.ok(old.startsWith('/api/'));
   assert.ok(ENDPOINTS.has(target));

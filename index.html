@@ -316,7 +316,7 @@
 .course-lesson-gate{font-size:12px;margin-top:9px;color:#7d7528;line-height:1.4}
 .course-locked .course-lesson-gate{color:#ad8664}
 .course-locked .noya-material-actions button:not([data-action="favorite"]){display:none}
-</style></head>
+</style><script src="./assets/noya-care-player.js"></script></head>
 
 <body>
 
@@ -386,10 +386,10 @@ function setupAutomaticLessonCompletion(lessonId,alreadyDone){
  const iframe=document.getElementById('course-video-player');
  const status=document.getElementById('course-watch-status');
  if(!iframe||alreadyDone){if(status&&alreadyDone)status.textContent='✓ Урок уже пройден';return}
- if(typeof window.Stream!=='function'){if(status)status.textContent='Плеер не подключился. Открой урок ещё раз.';return}
+ if(typeof window.Stream!=='function'){window.noyaPlayerSignal?.('sdk_error');if(status)status.textContent='Плеер не подключился. Открой урок ещё раз.';return}
  const watch={};activeCourseWatch=watch;
  try{
-  const player=window.Stream(iframe);
+  const player=window.Stream(iframe);window.noyaObservePlayer?.(player);
   window.NOYAWatchProgress.bindPlayer(player,status,'course:'+lessonId,async proof=>{
    await courseProgressRequest('course_complete',{lessonId,completed:true,...proof});
    if(activeCourseWatch!==watch||!iframe.isConnected)return;

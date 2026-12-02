@@ -54,7 +54,7 @@ dialog iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:
 .watched-action:disabled{opacity:.65}
 @media(max-width:350px){main{padding-left:12px;padding-right:12px}.card{padding:13px}.favorite-note{display:none}.heading{gap:6px}h1{font-size:25px}.count{font-size:24px}}
 </style>
-</head>
+<script src="./assets/noya-care-player.js"></script></head>
 <body>
 <main>
  <a class="back noya-legacy-return" href="./club.html#home">← Главная клуба</a>
@@ -213,14 +213,14 @@ async function watch(s){
   const progress=document.createElement('p');dialog.insertBefore(progress,actions);
   ensurePlayerSdk().then(()=>{
    if(!dialog.open)return;
-   const player=window.Stream(iframe);
+   const player=window.Stream(iframe);window.noyaObservePlayer?.(player);
    if(watched.has(s.id)){progress.textContent='✓ Просмотрено';return;}
    window.NOYAWatchProgress.bindPlayer(player,progress,videoAction+':'+s.id,async proof=>{
     await api(videoAction+'_mark_watched',{streamId:s.id,...proof});
     watched.add(s.id);render();
     if(dialogWidget&&dialog.open)dialogWidget.refresh().catch(()=>{});
    },()=>dialog.open);
-  }).catch(error=>{playerSdkPromise=null;progress.textContent='Плеер не подключился. Открой видео ещё раз.';});
+  }).catch(error=>{window.noyaPlayerSignal?.('sdk_error');playerSdkPromise=null;progress.textContent='Плеер не подключился. Открой видео ещё раз.';});
  }catch(error){statusEl.textContent=error.message;}
 }
 search.addEventListener('input',render);
