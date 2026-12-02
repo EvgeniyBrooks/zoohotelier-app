@@ -218,6 +218,13 @@ body.noya-guided-home #noya-next-route{display:none!important}
   <a class="attention-course-link" href="./course-live.html?folder=training">Начать путь <span aria-hidden="true">→</span></a>
  </div>
 </article>
+<article class="noya-training-card" aria-label="Выбор щенка">
+ <img src="./assets/noya-puppy-choice.webp" width="1344" height="576" alt="Выбор щенка. Как правильно выбрать щенка при первой встрече" decoding="async">
+ <div class="attention-course-actions">
+  <span class="attention-course-count" id="noya-puppy-folder-progress" aria-label="Загружаем прогресс просмотра">— из —</span>
+  <a class="attention-course-link" href="./course-live.html?folder=puppy">Начать путь <span aria-hidden="true">→</span></a>
+ </div>
+</article>
 <div class="section noya-material-folders" aria-label="Папки с материалами">
  <div class="noya-media-folders">
   <a class="noya-media-folder" href="./course-live.html" aria-label="Прямые эфиры с Евгением — открыть записи">
@@ -638,7 +645,7 @@ async function loadAttentionCourseProgress(){
    liveIndicator.textContent='✓ '+live.watched+' ИЗ '+live.total;
    liveIndicator.setAttribute('aria-label','Просмотрено '+live.watched+' из '+live.total+' прямых эфиров');
   }
-  for(const folder of ['training','podcast']){
+  for(const folder of ['training','puppy','podcast']){
    const summary=data.folders[folder],indicator=document.getElementById('noya-'+folder+'-folder-progress');
    if(summary&&indicator){
     indicator.textContent=summary.watched+' из '+summary.total;

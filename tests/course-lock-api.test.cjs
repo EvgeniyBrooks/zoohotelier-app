@@ -181,3 +181,20 @@ test('standalone completion requires membership, known video and actual playback
  const open=await run('training_watch',null,{paid:true,streamId});
  assert.equal(open.visited.some(v=>v.resource==='noya_video_views'&&v.method==='POST'),false);
 });
+
+test('puppy lesson uses independent progress and the club access gate',async()=>{
+ const streamId='choosing-a-puppy';
+ const options={paid:true,streamId};
+ const catalog=await run('puppy_list',null,options);
+ assert.deepEqual(catalog.body.streams.map(v=>v.id),[streamId]);
+ assert.equal((await run('puppy_watch',null,options)).code,200);
+ assert.equal((await run('puppy_watch',null,{streamId})).code,403);
+ const saved=await run('puppy_mark_watched',null,{...options,watchedSeconds:91,durationSeconds:100});
+ assert.equal(saved.code,200);
+ const view=saved.visited.find(v=>v.resource==='noya_video_views'&&v.method==='POST').body;
+ const before=await run('folder_summary',null,options);
+ const after=await run('folder_summary',null,{...options,videoViews:[view]});
+ assert.deepEqual(before.body.folders.puppy,{total:1,watched:0});
+ assert.deepEqual(after.body.folders.puppy,{total:1,watched:1});
+ assert.deepEqual(after.body.folders.training,{total:1,watched:0});
+});

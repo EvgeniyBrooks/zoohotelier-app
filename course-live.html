@@ -74,8 +74,8 @@ dialog iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:
 let streams=[],favorites=new Set(),watched=new Set(),loading=false,activeDialog=null,playerSdkPromise=null;
 const params=new URLSearchParams(location.search);
 const folderId=params.get('folder');
-const folderTitle=folderId==='podcast'?'Подкаст':folderId==='training'?'Виды наказания и поощрения':null;
-const videoAction=folderId==='podcast'||folderId==='training'?folderId:'live';
+const folderTitle=folderId==='podcast'?'Подкаст':folderId==='training'?'Виды наказания и поощрения':folderId==='puppy'?'Выбор щенка':null;
+const videoAction=folderTitle?folderId:'live';
 let deepLinkId=params.get('open')||null;
 const list=document.getElementById('list'),search=document.getElementById('search');
 const counter=document.getElementById('live-numbers'),statusEl=document.getElementById('status');
