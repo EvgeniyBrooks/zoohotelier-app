@@ -36,6 +36,7 @@
       return node;
     };
     function cancelRequest() { requestNumber++; controller?.abort(); controller = null; panel.removeAttribute('aria-busy'); }
+    const isPdfReward = month => month === 1 || month === 3;
     function canOpen() {
       const account = getAccount();
       return getPhase() === 'ready' && account?.subscription?.status === 'active' && (
@@ -59,7 +60,7 @@
         status.textContent = 'Не удалось проверить доступ. Попробуй загрузить подписку ещё раз.';
         claim.hidden = false; claim.textContent = 'Повторить проверку';
       } else if (canOpen()) {
-        status.textContent = selected.month === 1 ? 'Методичка «101 трюк» доступна. Нажми «Забрать», чтобы получить ссылку на PDF.' : selected.month === 2 ? 'Анкета для персонального разбора доступна.' : 'Твой подарок уже доступен. Открой его и выбери первое задание.';
+        status.textContent = selected.month === 1 ? 'Методичка «101 трюк» доступна. Нажми «Забрать», чтобы получить ссылку на PDF.' : selected.month === 3 ? 'Дневник собачника доступен. Нажми «Забрать», чтобы получить PDF.' : selected.month === 2 ? 'Анкета для персонального разбора доступна.' : 'Твой подарок уже доступен. Открой его и выбери первое задание.';
         claim.hidden = false; claim.textContent = 'Забрать подарок →';
       } else {
         status.textContent = `Подарок откроется после завершения ${selected.month}-го месяца и оплаты ${selected.month + 1}-го.`;
@@ -122,11 +123,12 @@
       dialog.scrollTop = 0;
       $('#reward-reader-title').focus({preventScroll:true});
       eligibility();
-      if (takeGift && canOpen()) { if(month === 1) loadPdf(); else loadGift(); }
+      if (takeGift && canOpen()) { if(isPdfReward(month)) loadPdf(); else loadGift(); }
     }
 
     async function loadPdf() {
-      if (!selected || selected.month !== 1 || controller) return;
+      const month = selected?.month;
+      if (!isPdfReward(month) || controller) return;
       const currentAccount = getAccount();
       const initData = window.Telegram?.WebApp?.initData;
       if (!canOpen() || !initData || !/^\d+$/.test(String(currentAccount?.user?.id||''))) { eligibility(); return; }
@@ -140,21 +142,25 @@
       panel.setAttribute('aria-busy','true');
       pdfLink.hidden=true;
       try {
-        const response=await fetch('/api/club-reward-pdf',{headers:{'x-telegram-init-data':initData},cache:'no-store',signal:requestController.signal});
+        const response=await fetch(month === 3 ? '/api/club-reward-pdf?month=3' : '/api/club-reward-pdf',{headers:{'x-telegram-init-data':initData},cache:'no-store',signal:requestController.signal});
         const data=await response.json();
-        if (number!==requestNumber || panel.hidden || selected.month!==1) return;
+        if (number!==requestNumber || panel.hidden || selected?.month!==month) return;
         if (response.status===401) {
           status.textContent='Сессия Telegram закончилась. Открой мини-приложение заново.';
           claim.hidden=true;telegramLink.hidden=false;return;
         }
         if (response.status===403) {
-          status.textContent='Методичка откроется после завершения первого месяца и подтверждённой оплаты второго.';
+          status.textContent=month === 3 ? 'Дневник откроется после завершения третьего месяца и подтверждения оплаты четвёртого.' : 'Методичка откроется после завершения первого месяца и подтверждённой оплаты второго.';
           claim.hidden=false;claim.disabled=true;claim.textContent='Пока закрыто';
           await refreshAccount();return;
         }
         if (!response.ok || data?.ok!==true || typeof data.url!=='string') throw Error('Unavailable');
-        const url=new URL(data.url);
-        if(url.protocol!=='https:' || !url.hostname.endsWith('.supabase.co') || !canOpen() || String(getAccount()?.user?.id)!==userId) throw Error('Invalid download URL');
+        const url=new URL(data.url, window.location.origin);
+        const validUrl = month === 3
+          ? url.origin === window.location.origin && url.pathname === '/api/club-reward-pdf'
+            && url.searchParams.get('month') === '3' && url.searchParams.get('download') === '1'
+          : url.protocol === 'https:' && url.hostname.endsWith('.supabase.co');
+        if(!validUrl || !canOpen() || String(getAccount()?.user?.id)!==userId) throw Error('Invalid download URL');
         pdfLink.href=url.href;
         pdfLink.hidden=false;
         claim.hidden=false;claim.disabled=false;claim.textContent='Обновить ссылку на PDF';
@@ -362,7 +368,7 @@
     }
     claim.addEventListener('click', async () => {
       if (getPhase() === 'error') {claim.disabled=true;await refreshAccount();eligibility();}
-      else if (selected?.month === 1) loadPdf();
+      else if (isPdfReward(selected?.month)) loadPdf();
       else loadGift();
     });
     $('.reward-back').addEventListener('click',close);

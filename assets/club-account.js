@@ -86,7 +86,6 @@
   let phase = 'loading';
   let account = null;
   let requestId = 0;
-  let lastLoadedAt = 0;
   let opener = null;
   let previousOverflow = '';
   let isOpen = false;
@@ -257,7 +256,7 @@
         if(currentRequest !== requestId) return;
         if(pdfStatus.ok && pdfData?.ok === true) account.firstPdfEligible = pdfData.eligible === true;
       } catch (_) { account.firstPdfEligible = false; }
-      phase = 'ready';lastLoadedAt = Date.now();setIdentity(data.user);
+      phase = 'ready';setIdentity(data.user);
     } catch (_) {
       if (currentRequest === requestId) phase = 'error';
     } finally {
@@ -307,13 +306,16 @@
     dialog.scrollTop = 0;
     byId('account-close').focus({preventScroll:true});
     window.NOYABack?.sync();
-    if (phase !== 'loading' && (phase !== 'ready' || Date.now() - lastLoadedAt > 60000)) loadAccount();
+    if (phase !== 'loading') loadAccount();
     requestAnimationFrame(() => {
       const months = phase === 'ready' ? account.loyalty?.unlockedMonths || 0 : 0;
       rail.scrollLeft = Math.max(0, months - 1) * ((cards[0]?.getBoundingClientRect().width || 200) + 12);
       updateRailButtons();
     });
   }
+  document.addEventListener('visibilitychange', () => {
+    if (isOpen && document.visibilityState === 'visible' && phase !== 'loading') loadAccount();
+  });
   byId('account-open').addEventListener('click', openAccount);
   document.querySelectorAll('[data-open-account]').forEach(button => button.addEventListener('click', openAccount));
   byId('account-close').addEventListener('click', closeAccount);
