@@ -39,3 +39,15 @@ test('a free-form unresolved issue can reach a human without matching a known to
  await write('Не помогло, всё ещё нет уведомлений');
  assert.match(sent.find(message=>message.id===17).text,/нет уведомлений/);
 });
+
+test('care invites the member to write directly or choose a topic',async t=>{
+ const {sent,write}=await fixture(t);
+ await write('', 'support');
+ assert.match(sent.at(-1).text,/^Опишите проблему\. Что у вас происходит\? Напишите прямо в этот чат или выберите/);
+ assert.deepEqual(sent.at(-1).reply_markup.inline_keyboard.flat().map(button=>button.text),
+  ['Видео и кабинет','Канал','Подписка','О клубе','Меню']);
+ await write('Деньги списали, но доступа нет');
+ assert.match(sent.at(-1).text,/Активная подписка не найдена/);
+ await write('', 'care_subscription');
+ assert.match(sent.at(-1).text,/Активная подписка не найдена/);
+});
