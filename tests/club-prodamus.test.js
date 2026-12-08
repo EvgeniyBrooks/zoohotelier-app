@@ -64,6 +64,7 @@ test('club checkout uses its own plan ID, pending intent and signed link',async(
  const oldFetch=global.fetch, calls=[];
  global.fetch=async(input,init={})=>{
   const u=new URL(input); calls.push({u,init});
+  if(u.pathname.endsWith('/noya_club_sales'))return {ok:true,json:async()=>[{is_open:true}]};
   if(u.pathname.endsWith('/students')&&init.method===undefined)return {ok:true,json:async()=>[{id:student}]};
   if(u.pathname.endsWith('/noya_club_checkout_intents')&&init.method==='POST'){
    const data=JSON.parse(init.body);assert.equal(data.student_id,student);
@@ -80,7 +81,35 @@ test('club checkout uses its own plan ID, pending intent and signed link',async(
  try{
   const r=res();await checkout({method:'POST',body:{initData:signedInit(),acceptedTerms:true}},r);
   assert.equal(r.statusCode,200);assert.equal(r.body.checkoutUrl,'https://payform.ru/abc123/');
-  assert.equal(calls.length,3);
+  assert.equal(calls.length,5);
+ }finally{global.fetch=oldFetch;cleanup();}
+});
+test('only administrators can change enrollment and closing blocks new checkouts',async()=>{
+ enable();
+ const oldFetch=global.fetch;
+ let admin=false,open=false;
+ global.fetch=async(input,init={})=>{
+  const path=new URL(input).pathname;
+  if(path.endsWith('/admins'))return {ok:true,json:async()=>admin?[{id:1}]:[]};
+  assert.ok(path.endsWith('/noya_club_sales'));
+  if(init.method==='PATCH')open=JSON.parse(init.body).is_open;
+  return {ok:true,json:async()=>[{is_open:open}]};
+ };
+ async function request(body){
+  const result=res();
+  await checkout({method:'POST',body:{initData:signedInit(),...body}},result);
+  return result;
+ }
+ try{
+  assert.equal((await request({action:'set_sales',open:true})).statusCode,403);
+  assert.equal(open,false);
+  admin=true;
+  assert.equal((await request({action:'set_sales',open:true})).body.open,true);
+  assert.equal((await request({action:'sales_status'})).body.open,true);
+  assert.equal((await request({action:'set_sales',open:false})).body.open,false);
+  const blocked=await request({});
+  assert.equal(blocked.statusCode,403);
+  assert.equal(blocked.body.code,'SALES_CLOSED');
  }finally{global.fetch=oldFetch;cleanup();}
 });
 const success={date:'2026-11-11T08:00:00+03:00',domain:'merchant.payform.ru',order_id:'1001',order_num:'noya-12341234-1234-4234-8234-123412341234',sum:'2900.00',currency:'rub',payment_status:'success',subscription:{id:'12345',profile_id:'50001',payment_num:'1'}};
@@ -167,6 +196,7 @@ test('checkout test mode shows pay button only to a signed admin',async()=>{
  enable();process.env.NOYA_PRODAMUS_TEST_MODE='1';
  const oldFetch=global.fetch;
  global.fetch=async(u)=>{
+  if(String(u).includes('/noya_club_sales?'))return {ok:true,json:async()=>[{is_open:true}]};
   const uri=new URL(u);if(uri.pathname.endsWith('/admins'))return {ok:true,json:async()=>[{id:student}]};
   throw Error('unexpected '+u);
  };
@@ -192,6 +222,7 @@ test('checkout accepts a Prodamus HTTPS 302 redirect as a valid link',async()=>{
  const prev=global.fetch;
  global.fetch=async(input,init={})=>{
   const u=new URL(input);
+  if(u.pathname.endsWith('/noya_club_sales'))return {ok:true,json:async()=>[{is_open:true}]};
   if(u.pathname.endsWith('/students')&&!init.method)return {ok:true,json:async()=>[{id:student}]};
   if(u.pathname.endsWith('/noya_club_checkout_intents')&&init.method==='POST')return {ok:true,json:async()=>[JSON.parse(init.body)]};
   if(u.hostname==='merchant.payform.ru')return {ok:false,status:302,text:async()=>'',headers:{get:(k)=>k==='location'?'https://payform.ru/redirect123/':null}};
@@ -208,6 +239,7 @@ test('checkout accepts JSON-string Prodamus link response',async()=>{
  const prev=global.fetch;
  global.fetch=async(input,init={})=>{
   const u=new URL(input);
+  if(u.pathname.endsWith('/noya_club_sales'))return {ok:true,json:async()=>[{is_open:true}]};
   if(u.pathname.endsWith('/students')&&!init.method)return {ok:true,json:async()=>[{id:student}]};
   if(u.pathname.endsWith('/noya_club_checkout_intents')&&init.method==='POST')return {ok:true,json:async()=>[JSON.parse(init.body)]};
   if(u.hostname==='merchant.payform.ru')return {ok:true,status:200,text:async()=>JSON.stringify('https://payform.ru/jsonpath/'),headers:{get:()=> 'application/json'}};
@@ -225,6 +257,7 @@ test('admin test checkout creates a Prodamus DEMO link, not a live charge',async
  global.fetch=async(input,init={})=>{
   const u=new URL(input);calls.push(u.pathname);
   if(u.pathname.endsWith('/admins'))return {ok:true,json:async()=>[{id:student}]};
+  if(u.pathname.endsWith('/noya_club_sales'))return {ok:true,json:async()=>[{is_open:true}]};
   if(u.pathname.endsWith('/students')&&!init.method)return {ok:true,json:async()=>[{id:student}]};
   if(u.pathname.endsWith('/noya_club_checkout_intents')&&init.method==='POST'){
    const intent=JSON.parse(init.body);
@@ -244,7 +277,7 @@ test('admin test checkout creates a Prodamus DEMO link, not a live charge',async
  try{
   const r=res();await checkout({method:'POST',body:{initData:signedInit()}},r);
   assert.equal(r.statusCode,200);assert.equal(r.body.checkoutUrl,'https://payform.ru/checkout-demo/');
-  assert.equal(calls.length,4);
+  assert.equal(calls.length,6);
  }finally{global.fetch=originalFetch;delete process.env.NOYA_PRODAMUS_TEST_MODE;cleanup();}
 });
 
@@ -285,6 +318,7 @@ test('admin-only LIVE link omits demo_mode and never exposes checkout to non-adm
  global.fetch=async(input,init={})=>{
   const u=new URL(input);
   if(u.pathname.endsWith('/admins'))return {ok:true,json:async()=>[{id:student}]};
+  if(u.pathname.endsWith('/noya_club_sales'))return {ok:true,json:async()=>[{is_open:true}]};
   if(u.pathname.endsWith('/students')&&!init.method)return {ok:true,json:async()=>[{id:student}]};
   if(u.pathname.endsWith('/noya_club_checkout_intents')&&init.method==='POST'){
    const intent=JSON.parse(init.body);

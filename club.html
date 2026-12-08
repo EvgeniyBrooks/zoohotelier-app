@@ -342,7 +342,12 @@ body.noya-guided-home #noya-next-route{display:none!important}
  <section role="tabpanel" id="bonus-panel-ranking" aria-labelledby="bonus-tab-ranking" hidden><h2>Рейтинг участников</h2><p>По числу приглашённых друзей с подтверждённой первой оплатой. Продления не увеличивают число друзей. При равенстве — одинаковое место.</p><label for="bonus-period">Период</label><select id="bonus-period"><option value="month">Этот месяц · Москва</option><option value="all">За всё время</option></select><div id="bonus-ranking"></div></section>
  <button class="noya-bonus-card" type="button" data-open-account><span class="noya-bonus-icon" aria-hidden="true">☆</span><span><strong>Твои подарки</strong><small>За каждый месяц участия</small></span><span aria-hidden="true">→</span></button>
 </section>
-<section id="admin" class="screen" hidden style="background:#171717;color:#fff;border:1px solid #555;border-radius:16px;padding:18px;margin:16px 0"><h2 style="color:#f5fa45">NOYA CLUB · АДМИН</h2><a href="./index.html" class="button" style="margin:12px 0">Открыть курс «Управление вниманием» →</a><button id="admin-refresh" class="button secondary" type="button" disabled>Обновить статистику</button><p id="admin-state">Загрузка…</p><div id="admin-summary"></div><h3>Приоритеты диагностик</h3><div id="admin-topics"></div><h3>Результаты упражнений</h3><div id="admin-outcomes"></div><h3>УПРАВЛЕНИЕ УРОКАМИ</h3>
+<section id="admin" class="screen" hidden style="background:#171717;color:#fff;border:1px solid #555;border-radius:16px;padding:18px;margin:16px 0"><h2 style="color:#f5fa45">NOYA CLUB · АДМИН</h2><a href="./index.html" class="button" style="margin:12px 0">Открыть курс «Управление вниманием» →</a><button id="admin-refresh" class="button secondary" type="button" disabled>Обновить статистику</button><p id="admin-state">Загрузка…</p>
+<div id="admin-sales" hidden>
+ <h3>НАБОР В КЛУБ</h3>
+ <p id="admin-sales-state" role="status"></p>
+ <button type="button" id="admin-sales-toggle" class="button secondary" disabled>Загрузка…</button>
+</div><div id="admin-summary"></div><h3>Приоритеты диагностик</h3><div id="admin-topics"></div><h3>Результаты упражнений</h3><div id="admin-outcomes"></div><h3>УПРАВЛЕНИЕ УРОКАМИ</h3>
 <p>Добавляй уроки в библиотеку. Новые уроки сохраняются как черновики и не видны участникам.</p>
 <form id="admin-lesson-form" class="card" style="display:none;gap:10px">
 <label>Название урока<input id="admin-lesson-title" required minlength="3" maxlength="160" placeholder="Например: Как научить собаку обращать внимание" style="width:100%;padding:12px;background:#222;color:#fff;border:1px solid #555;border-radius:10px"></label>
@@ -496,7 +501,7 @@ async function setupNoyaBilling(){
    });
    if(!status.ok)throw Error('Не удалось проверить оплату');
    const config=await status.json();
-   if(!config.enabled){hide();return;} // Test mode: only club administrators can pay.
+   if(!config.enabled||config.closed){hide();return;}
    const account=await billingFetch('/api/club-diagnostic?account=1',{
     headers:{'x-telegram-init-data':initData},cache:'no-store'
    });
@@ -508,6 +513,7 @@ async function setupNoyaBilling(){
     body:JSON.stringify({initData}),cache:'no-store'
    });
    const data=await response.json();
+   if(data.code==='SALES_CLOSED'){hide();return;}
    if(!response.ok||!data.checkoutUrl)throw Error('Не удалось сформировать ссылку на оплату');
    // The Prodamus payform—not our app—displays renewal terms and obtains consent.
    paymentUrl=data.checkoutUrl;
@@ -984,6 +990,35 @@ document.getElementById('admin-lesson-form').addEventListener('submit',async e=>
   await loadClubAdmin();
  }catch(err){status.textContent=err.message}finally{button.disabled=false}
 });
+const salesToggle=document.getElementById('admin-sales-toggle');
+let salesOpen=null;
+async function updateAdminSales(open){
+ if(salesToggle.dataset.busy==='true')return;
+ salesToggle.dataset.busy='true';
+ salesToggle.disabled=true;
+ const status=document.getElementById('admin-sales-state');
+ try{
+  const r=await fetch('/api/club-checkout',{
+   method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+   body:JSON.stringify({initData:window.Telegram?.WebApp?.initData,action:open===undefined?'sales_status':'set_sales',open})
+  });
+  const data=await r.json();
+  if(!r.ok||typeof data.open!=='boolean')throw Error('Не удалось подтвердить состояние набора. Нажми «Обновить статистику».');
+  salesOpen=data.open;
+  status.textContent=salesOpen?'Набор открыт.':'Набор закрыт.';
+  if(!data.configured)status.textContent+=' Приём платежей Prodamus недоступен.';
+  salesToggle.textContent=salesOpen?'Закрыть набор':'Открыть набор';
+  salesToggle.disabled=!salesOpen&&!data.configured;
+ }catch(e){
+  status.textContent=e.message;
+  salesOpen=null;
+ }finally{
+  salesToggle.dataset.busy='false';
+ }
+}
+salesToggle.addEventListener('click',()=>{
+ if(salesOpen!==null)updateAdminSales(!salesOpen);
+});
 async function loadClubAdmin(){
  const initData=window.Telegram?.WebApp?.initData;
  if(!initData)return;
@@ -999,6 +1034,8 @@ async function loadClubAdmin(){
   const data=await r.json();
   if(!r.ok)throw Error('Не удалось загрузить аналитику (HTTP '+r.status+')');
   document.getElementById('admin-nav').style.display='flex';
+  document.getElementById('admin-sales').hidden=false;
+  void updateAdminSales();
   document.getElementById('admin-lesson-form').style.display='grid';
   document.getElementById('admin-refresh').disabled=false;
   const summary=document.getElementById('admin-summary');summary.replaceChildren();
