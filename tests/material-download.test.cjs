@@ -46,18 +46,20 @@ test('private PDF downloads enforce club access and sign only the allowed file',
   const url=new URL(r.res.body.url);assert.equal(url.hostname,'imvtdholjeclyznonpdc.supabase.co');assert.equal(url.searchParams.get('download'),'NOYA_4_principles.pdf');
   assert.deepEqual(JSON.parse(r.signCalls[0].config.body),{expiresIn:300,download:'NOYA_4_principles.pdf'});
  });
- await t.test('club members receive a signed link for the dog psychology book',async()=>{
-  const filename='dog-psychology.pdf';
+ for(const [id,filename,title] of [
+  ['dog-psychology','dog-psychology.pdf','Психология собак'],
+  ['walking-equipment','noya-walking-equipment.pdf','Амуниция для прогулок']
+ ])await t.test('club members receive a signed link for '+id,async()=>{
   const objectPath='/storage/v1/object/sign/club-rewards/'+filename;
-  const r=await request({paid:true,id:'dog-psychology',signed:{signedURL:'/object/sign/club-rewards/'+filename+'?token=fixture-token'}});
+  const r=await request({paid:true,id,signed:{signedURL:'/object/sign/club-rewards/'+filename+'?token=fixture-token'}});
   assert.equal(r.res.statusCode,200);
   assert.equal(new URL(r.signCalls[0].url).pathname,objectPath);
-  assert.equal(r.res.body.title,'Психология собак');
+  assert.equal(r.res.body.title,title);
   assert.equal(r.res.body.fileName,filename);
   const url=new URL(r.res.body.url);
   assert.equal(url.pathname,objectPath);
   assert.equal(url.searchParams.get('download'),filename);
-  const locked=await request({course:true,id:'dog-psychology'});
+  const locked=await request({course:true,id});
   assert.equal(locked.res.statusCode,403);
   assert.equal(locked.signCalls.length,0);
  });

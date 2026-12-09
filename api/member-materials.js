@@ -31,7 +31,8 @@ const activePeriod=(s,now)=>(!s.start_date||Number.isFinite(Date.parse(s.start_d
 const keyFor=(type,id)=>type+':'+id;
 const downloadFiles=Object.freeze({
  'four-principles':{bucket:'club-rewards',file:'NOYA_4_principles.pdf',title:'4 принципа поощрения и наказания'},
- 'dog-psychology':{bucket:'club-rewards',file:'dog-psychology.pdf',title:'Психология собак'}
+ 'dog-psychology':{bucket:'club-rewards',file:'dog-psychology.pdf',title:'Психология собак'},
+ 'walking-equipment':{bucket:'club-rewards',file:'noya-walking-equipment.pdf',title:'Амуниция для прогулок'}
 });
 async function materialDownload(id){
  const item=Object.hasOwn(downloadFiles,id)?downloadFiles[id]:null;
