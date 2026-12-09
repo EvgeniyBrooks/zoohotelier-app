@@ -64,7 +64,7 @@ html.noya-payment-checking body>main{visibility:hidden!important;pointer-events:
 .noya-library-extra summary{cursor:pointer;color:#f5fa45;font-size:13px;font-weight:800;margin-bottom:15px}
 .noya-library-extra[open]{padding-bottom:15px}
 @media(max-width:380px){.noya-library-thumb{width:90px;flex-basis:90px;height:68px}.noya-library-tabs .tab{font-size:11px}.noya-library-completed{padding:7px;font-size:9px}}
-</style><script src="./assets/noya-library.js?v=6" defer></script><style>
+</style><script src="./assets/noya-library.js?v=6" defer></script><script src="./assets/noya-material-downloads.js?v=2" defer></script><style>
 /* Member discovery and opt-in profiles */
 .noya-member-top{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-bottom:8px}
 .noya-member-top .eyebrow{font-size:10px;letter-spacing:.8px}
@@ -302,7 +302,13 @@ body.noya-guided-home #noya-next-route{display:none!important}
 </section>
 <section id="materials" class="screen" hidden aria-labelledby="materials-title">
  <h1 id="materials-title">БАЗА МАТЕРИАЛОВ</h1>
- <div class="empty">Материалов пока нет.</div>
+ <article class="card">
+  <h2>Психология собак</h2>
+  <p>Леон Ф. Уитни · PDF</p>
+  <button class="button" type="button" data-material-download="dog-psychology" data-download-filename="dog-psychology.pdf">Скачать</button>
+  <p data-download-status role="status"></p>
+  <a class="button secondary" data-download-link target="_blank" rel="noopener noreferrer" hidden>Открыть PDF</a>
+ </article>
 </section>
 <section id="library" class="screen" hidden>
  <h1>МОЯ БИБЛИОТЕКА</h1>

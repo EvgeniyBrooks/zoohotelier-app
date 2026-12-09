@@ -46,6 +46,21 @@ test('private PDF downloads enforce club access and sign only the allowed file',
   const url=new URL(r.res.body.url);assert.equal(url.hostname,'imvtdholjeclyznonpdc.supabase.co');assert.equal(url.searchParams.get('download'),'NOYA_4_principles.pdf');
   assert.deepEqual(JSON.parse(r.signCalls[0].config.body),{expiresIn:300,download:'NOYA_4_principles.pdf'});
  });
+ await t.test('club members receive a signed link for the dog psychology book',async()=>{
+  const filename='dog-psychology.pdf';
+  const objectPath='/storage/v1/object/sign/club-rewards/'+filename;
+  const r=await request({paid:true,id:'dog-psychology',signed:{signedURL:'/object/sign/club-rewards/'+filename+'?token=fixture-token'}});
+  assert.equal(r.res.statusCode,200);
+  assert.equal(new URL(r.signCalls[0].url).pathname,objectPath);
+  assert.equal(r.res.body.title,'Психология собак');
+  assert.equal(r.res.body.fileName,filename);
+  const url=new URL(r.res.body.url);
+  assert.equal(url.pathname,objectPath);
+  assert.equal(url.searchParams.get('download'),filename);
+  const locked=await request({course:true,id:'dog-psychology'});
+  assert.equal(locked.res.statusCode,403);
+  assert.equal(locked.signCalls.length,0);
+ });
  for(const access of [{},{course:true}])await t.test('inactive club membership cannot download '+JSON.stringify(access),async()=>{const r=await request(access);assert.equal(r.res.statusCode,403);assert.equal(r.signCalls.length,0)});
  await t.test('arbitrary files cannot be signed',async()=>{const r=await request({paid:true,id:'../101TRYK_optimized.pdf.pdf'});assert.equal(r.res.statusCode,404);assert.equal(r.signCalls.length,0)});
  await t.test('rejects storage links for other origins',async()=>{const r=await request({paid:true,signed:{signedURL:'https://example.org/storage/v1/object/sign/club-rewards/NOYA_4_principles.pdf?token=x'}});assert.equal(r.res.statusCode,502);assert.equal(r.res.body.url,undefined)});
