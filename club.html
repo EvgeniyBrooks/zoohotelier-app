@@ -30,14 +30,16 @@ html.noya-payment-checking body>main{visibility:hidden!important;pointer-events:
 .noya-media-folder-cover{position:relative;display:block;width:100%;height:100%;overflow:hidden;border:4px solid #0b0b0b;border-radius:13px;background:#141414}
 .noya-podcast-cover{background:radial-gradient(ellipse at 50% 35%,#4c4620 0%,#1c1b12 55%,#111 85%)}
 .noya-podcast-icon{position:absolute;inset:0 0 20%;display:grid;place-items:center;color:#f5fa45;font-size:clamp(32px,10vw,58px);font-variant-emoji:text}
-.noya-live-illustration,.noya-media-folder-cover>img{display:block;width:100%;height:100%;object-fit:cover}
+.noya-media-folder-cover>img{display:block;width:100%;height:100%;object-fit:cover}
 .noya-media-folder-cover>img{position:absolute;z-index:1;inset:0}
+.noya-live-folder-cover>img{object-fit:contain}
 .noya-books-cover>img{object-fit:contain;object-position:center 32%}
 .noya-material-intro{display:grid;grid-template-columns:clamp(74px,25%,116px) minmax(0,1fr);align-items:center;gap:14px}
 .noya-material-poster{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:11px;border:1px solid var(--line);background:var(--bg)}
 .noya-material-intro h2{font-size:clamp(22px,6vw,29px);margin:0 0 8px}
 .noya-material-intro p{margin:0}
 .noya-media-folder-cover:after{content:"";position:absolute;z-index:2;inset:27% 0 0;background:linear-gradient(transparent 4%,#0009 63%,#000e)}
+.noya-live-folder-cover:after{inset:69% 0 0}
 .noya-media-folder-title{position:absolute;z-index:3;left:2px;right:2px;bottom:6px;text-align:center;color:#fff;font:700 clamp(16px,4.2vw,24px)/1 Oswald,Impact,sans-serif;white-space:normal;letter-spacing:-.25px;text-shadow:0 1px 6px #000,0 2px 10px #000}
 .noya-media-folder-counter{position:absolute;right:7px;top:7px;z-index:4;padding:4px 7px;border:1px solid #7a7c45;border-radius:14px;background:#090909df;color:#f5fa45;font:700 11px/1 Oswald,Impact,sans-serif;letter-spacing:.5px;white-space:nowrap}
 @media(max-width:355px){.noya-media-folders{gap:9px}.noya-media-folder-frame{padding:5px}.noya-media-folder-title{font-size:15px}}
@@ -235,21 +237,9 @@ body.noya-guided-home #noya-next-route{display:none!important}
   <a class="noya-media-folder" href="./course-live.html" aria-label="Прямые эфиры с Евгением — открыть записи">
    <span class="noya-media-folder-tab" aria-hidden="true"></span>
    <span class="noya-media-folder-frame">
-    <span class="noya-media-folder-cover" id="noya-live-cover">
+    <span class="noya-media-folder-cover noya-live-folder-cover">
      <span class="noya-media-folder-counter" id="noya-live-folder-progress" aria-label="Загружаем количество просмотренных эфиров">— ИЗ —</span>
-     <svg class="noya-live-illustration" viewBox="0 0 240 162" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <defs>
-       <linearGradient id="noya-live-bg" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#443b24"/><stop offset=".6" stop-color="#161616"/><stop offset="1" stop-color="#070707"/></linearGradient>
-       <radialGradient id="noya-live-glow"><stop stop-color="#f5fa45" stop-opacity=".45"/><stop offset="1" stop-color="#f5fa45" stop-opacity="0"/></radialGradient>
-      </defs>
-      <rect width="240" height="162" fill="url(#noya-live-bg)"/><ellipse cx="176" cy="35" rx="90" ry="75" fill="url(#noya-live-glow)"/>
-      <path d="M-10 75 250 23M-20 136 260 77" stroke="#efdf82" stroke-opacity=".16" stroke-width="3"/>
-      <rect x="13" y="17" width="79" height="23" rx="4" fill="#f5fa45" transform="rotate(-5 13 17)"/>
-      <text x="20" y="33" font-family="sans-serif" font-weight="900" font-size="12" fill="#151515" transform="rotate(-5 13 17)">NOYA LIVE</text>
-      <circle cx="106" cy="78" r="26" fill="#74634d"/><path d="M56 162c3-41 24-58 50-58s49 17 51 58" fill="#363536"/>
-      <circle cx="176" cy="80" r="21" fill="#8b7760"/><path d="M139 162c4-36 17-52 39-52 24 0 41 16 45 52" fill="#252626"/>
-      <rect x="123" y="68" width="7" height="42" rx="3" fill="#f5fa45" transform="rotate(-8 123 68)"/><circle cx="125" cy="65" r="10" fill="#eee"/>
-     </svg>
+     <img src="./assets/noya-live-folder-cover.webp" alt="" width="480" height="720" decoding="async">
      <strong class="noya-media-folder-title">ПРЯМЫЕ ЭФИРЫ</strong>
     </span>
    </span>
@@ -1080,24 +1070,6 @@ async function loadClubAdmin(){
 }
 document.getElementById('admin-refresh').addEventListener('click',loadClubAdmin);
 loadClubAdmin();
-</script><script>
-/* Show the cover of a published live recording when the viewer can access it. */
-(function(){
- async function loadLiveFolderCover(){
-  const poster=document.getElementById('noya-live-cover');
-  const initData=window.Telegram?.WebApp?.initData;
-  if(!poster||!initData)return;
-  try{
-   const response=await fetch('/api/stream-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'live_list',initData})});
-   if(!response.ok)return;
-   const data=await response.json();
-   const found=(data.streams||[]).find(x=>typeof x.cover_url==='string'&&x.cover_url.startsWith('https://'));
-   if(!found)return;
-   const img=document.createElement('img');img.src=found.cover_url;img.alt='';img.loading='lazy';img.decoding='async';poster.append(img);
-  }catch(error){console.debug('Live cover unavailable');}
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadLiveFolderCover,{once:true});else loadLiveFolderCover();
-})();
 </script></body></html>
 
 
