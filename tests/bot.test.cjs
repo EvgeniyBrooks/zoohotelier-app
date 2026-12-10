@@ -107,7 +107,7 @@ test('bootstrap preserves foreign webhooks and switches the owned webhook to pol
   pollUpdates:[{update_id:11,message:{text:'/menu',chat:{id:42,type:'private'},from:{id:42}}}]});
  await f.bot.bootstrap();
  assert.deepEqual(f.calls.find(c=>c.url.endsWith('/deleteWebhook')).body,{drop_pending_updates:false});
- assert.ok(f.calls.some(c=>c.url.endsWith('/setChatMenuButton')));
+ assert.deepEqual(f.calls.find(c=>c.url.endsWith('/setChatMenuButton')).body.menu_button,{type:'web_app',text:'Меню',web_app:{url:'https://noya-club-joka13.msk1.amvera.tech/club-menu.html'}});
  await f.polls.shift()();
  assert.ok(f.calls.some(c=>c.url.endsWith('/sendMessage')));
  await f.polls.shift()();
@@ -118,4 +118,12 @@ test('the menu is sent even when Telegram has not yet acknowledged the button', 
  const f=fixture({stalledAck:true});
  assert.equal((await f.request(f.update('noya:menu'))).code,200);
  assert.deepEqual(f.calls.find(c=>c.url.endsWith('/sendMessage')).body.reply_markup,menu().reply_markup);
+});
+
+
+test('quick menu deep links reuse the protected community flow',async()=>{
+ const f=fixture();
+ await f.request({update_id:1,message:{text:'/start community',chat:{id:42,type:'private'},from:{id:42}}});
+ assert.match(f.calls.find(c=>c.url.endsWith('/sendMessage')).body.text,/оплаченной подписке/);
+ assert.ok(!f.calls.some(c=>c.url.endsWith('/createChatInviteLink')));
 });

@@ -18,7 +18,7 @@ const PUBLIC_PAGES = new Set([
   'index.html','club.html','club-demo.html','club-admin.html',
   'course-live.html','shop.html','club-terms.html','about.html',
   'community-rules.html','faq.html','policies.html','privacy.html',
-  'journey.html','coach.html'
+  'journey.html','coach.html','club-menu.html'
 ]);
 
 const REWRITES = Object.freeze({
