@@ -14,12 +14,13 @@ test('menu and support have expected destinations',()=>{
  assert.deepEqual(menu().reply_markup.inline_keyboard.map(r=>r[0].text),['Общий чат и подгруппы','Перейти в канал','Личный кабинет','Подписка','Служба заботы']);
  assert.equal(SUPPORT,'https://t.me/m/RC7qGJtgNWVi');
 });
-function fixture({admin=false,existingWebhook='',expiredAck=false,subscriptions=[],payments=[]}={}){
+function fixture({admin=false,existingWebhook='',expiredAck=false,stalledAck=false,subscriptions=[],payments=[]}={}){
  const calls=[],env={NOYA_TELEGRAM_BOT_TOKEN:'test-token',NEXT_PUBLIC_SUPABASE_URL:'https://db.example',SUPABASE_SERVICE_ROLE_KEY:'test-service'};
  const fetcher=async(url,options)=>{
   calls.push({url,body:options.body?JSON.parse(options.body):null});
   if(url.startsWith('https://api.telegram.org/')){
    const method=url.split('/').at(-1);
+   if(stalledAck&&method==='answerCallbackQuery')return new Promise(()=>{});
    if(expiredAck&&method==='answerCallbackQuery')return {ok:false,status:400,json:async()=>({ok:false,error_code:400})};
    return {ok:true,json:async()=>({ok:true,result:method==='getMe'?{username:'NoyaClubBrooksBot'}:method==='getWebhookInfo'?{url:existingWebhook}:method==='createChatInviteLink'?{invite_link:'https://t.me/+test'}:{}})};
   }
@@ -105,4 +106,11 @@ test('bootstrap preserves another webhook and configures only empty/owned webhoo
  f=fixture();await f.bot.bootstrap();const hook=f.calls.find(c=>c.url.endsWith('/setWebhook')).body;
  assert.equal(hook.secret_token.length,64);assert.equal(hook.drop_pending_updates,undefined);
  assert.ok(f.calls.some(c=>c.url.endsWith('/setChatMenuButton')));
+});
+
+
+test('the menu is sent even when Telegram has not yet acknowledged the button', {timeout:1000}, async()=>{
+ const f=fixture({stalledAck:true});
+ assert.equal((await f.request(f.update('noya:menu'))).code,200);
+ assert.deepEqual(f.calls.find(c=>c.url.endsWith('/sendMessage')).body.reply_markup,menu().reply_markup);
 });
