@@ -18,7 +18,7 @@ async function fixture(t){
   telegram:async()=>[{status:'creator',user:{id:17,username:'jonbrooks13'}}],
   cb:(text)=>({text}),back:()=>[{text:'Меню'}],app:text=>({text}),
  });
- return {sent,write:(text,cmd=null)=>support(20,cmd,{text})};
+ return {sent,support,write:(text,cmd=null)=>support(20,cmd,{text})};
 }
 
 test('free-form payment problem keeps its context across the menu and forwards the payment time',async t=>{
@@ -27,6 +27,9 @@ test('free-form payment problem keeps its context across the menu and forwards t
  assert.match(sent.at(-1).text,/повторно платить не нужно/);
  assert.equal(await write('/menu','menu'),false);
  await write('Вчера в 12:30');
+ assert.ok(sent.at(-1).reply_markup.inline_keyboard.flat().some(button=>button.text==='Позвать оператора'));
+ assert.equal(sent.some(message=>message.id===17),false);
+ await write('', 'care_human');
  const ticket=sent.find(message=>message.id===17);
  assert.match(ticket.text,/Вчера в 12:30/);
  assert.match(ticket.text,/Активная подписка не найдена/);
@@ -37,6 +40,9 @@ test('a free-form unresolved issue can reach a human without matching a known to
  const {sent,write}=await fixture(t);
  await write('У меня проблема с уведомлениями');
  await write('Не помогло, всё ещё нет уведомлений');
+ assert.match(sent.at(-1).text,/позвать оператора/);
+ assert.equal(sent.some(message=>message.id===17),false);
+ await write('', 'care_human');
  assert.match(sent.find(message=>message.id===17).text,/нет уведомлений/);
 });
 
@@ -50,4 +56,25 @@ test('care invites the member to write directly or choose a topic',async t=>{
  assert.match(sent.at(-1).text,/Активная подписка не найдена/);
  await write('', 'care_subscription');
  assert.match(sent.at(-1).text,/Активная подписка не найдена/);
+});
+
+
+test('a schedule question is not mistaken for a card charge',async t=>{
+ const {sent,write}=await fixture(t);
+ await write('Где посмотреть расписание клуба?');
+ assert.match(sent.at(-1).text,/По понедельникам эфиры/);
+ assert.doesNotMatch(sent.at(-1).text,/Активная подписка не найдена/);
+});
+
+test('the verified owner can reply to the transferred case',async t=>{
+ const {sent,support,write}=await fixture(t);
+ await write('У меня проблема с уведомлениями');
+ await write('Не помогло');
+ await write('', 'care_human');
+ const ticket=sent.find(message=>message.id===17);
+ await support(17,null,{text:'Проверил настройки.',reply_to_message:{text:ticket.text,
+  from:{is_bot:true,username:'NoyaClubBrooksBot'}}});
+ assert.match(sent.at(-2).text,/Проверил настройки/);
+ assert.equal(sent.at(-2).id,20);
+ assert.match(sent.at(-1).text,/Ответ отправлен участнику/);
 });
