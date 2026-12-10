@@ -23,17 +23,38 @@ a:focus-visible{outline:2px solid #fff;outline-offset:3px}
 <a href="https://t.me/NoyaClubBrooksBot?start=channel">Перейти в канал</a>
 <a href="https://t.me/NoyaClubBrooksBot?start=community">Общий чат и подгруппы</a>
 <a href="https://t.me/NoyaClubBrooksBot?start=subscription">Подписка</a>
-<a href="https://t.me/NoyaClubBrooksBot?start=support">Служба заботы</a>
+<a data-care href="https://t.me/NoyaClubBrooksBot?start=support">Служба заботы</a>
 </nav>
+<p id="menu-status" role="status" aria-live="polite" hidden></p>
 </main>
 <script async src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 window.addEventListener('load',()=>window.Telegram?.WebApp?.ready());
-document.querySelector('nav').addEventListener('click',event=>{
+document.querySelector('nav').addEventListener('click',async event=>{
  const link=event.target.closest('a');
  const webApp=window.Telegram?.WebApp;
  if(!link||link.hostname!=='t.me'||!webApp?.initData||!webApp.openTelegramLink)return;
  event.preventDefault();
+ if(link.hasAttribute('data-care')){
+  if(link.getAttribute('aria-disabled')==='true')return;
+  const status=document.getElementById('menu-status');
+  status.hidden=false;
+  status.textContent='Открываем службу заботы…';
+  link.setAttribute('aria-disabled','true');
+  try{
+   const response=await fetch('/api/telegram-bot?action=open-care',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({initData:webApp.initData}),signal:AbortSignal.timeout(15000)
+   });
+   if(!response.ok)throw new Error('Could not open care');
+   webApp.close();
+  }catch{
+   status.textContent='Не удалось открыть службу заботы. Попробуйте ещё раз или напишите боту в чат.';
+  }finally{
+   link.removeAttribute('aria-disabled');
+  }
+  return;
+ }
  webApp.openTelegramLink(link.href);
  webApp.close();
 });
