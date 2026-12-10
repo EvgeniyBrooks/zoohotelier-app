@@ -14,27 +14,27 @@ test('menu and support have expected destinations',()=>{
  assert.deepEqual(menu().reply_markup.inline_keyboard.map(r=>r[0].text),['Общий чат и подгруппы','Перейти в канал','Личный кабинет','Подписка','Служба заботы']);
  assert.equal(SUPPORT,'https://t.me/m/RC7qGJtgNWVi');
 });
-function fixture({admin=false,existingWebhook='',expiredAck=false,stalledAck=false,subscriptions=[],payments=[]}={}){
- const calls=[],env={NOYA_TELEGRAM_BOT_TOKEN:'test-token',NEXT_PUBLIC_SUPABASE_URL:'https://db.example',SUPABASE_SERVICE_ROLE_KEY:'test-service'};
+function fixture({admin=false,existingWebhook='',expiredAck=false,stalledAck=false,pollUpdates=[],subscriptions=[],payments=[]}={}){
+ const calls=[],polls=[],env={NOYA_TELEGRAM_BOT_TOKEN:'test-token',NEXT_PUBLIC_SUPABASE_URL:'https://db.example',SUPABASE_SERVICE_ROLE_KEY:'test-service'};
  const fetcher=async(url,options)=>{
   calls.push({url,body:options.body?JSON.parse(options.body):null});
   if(url.startsWith('https://api.telegram.org/')){
    const method=url.split('/').at(-1);
    if(stalledAck&&method==='answerCallbackQuery')return new Promise(()=>{});
    if(expiredAck&&method==='answerCallbackQuery')return {ok:false,status:400,json:async()=>({ok:false,error_code:400})};
-   return {ok:true,json:async()=>({ok:true,result:method==='getMe'?{username:'NoyaClubBrooksBot'}:method==='getWebhookInfo'?{url:existingWebhook}:method==='createChatInviteLink'?{invite_link:'https://t.me/+test'}:{}})};
+   return {ok:true,json:async()=>({ok:true,result:method==='getMe'?{username:'NoyaClubBrooksBot'}:method==='getWebhookInfo'?{url:existingWebhook}:method==='getUpdates'?pollUpdates.splice(0):method==='createChatInviteLink'?{invite_link:'https://t.me/+test'}:{}})};
   }
   if(url.includes('/club_subscriptions?'))return {ok:true,json:async()=>subscriptions};
   if(url.includes('/noya_confirmed_club_payments_v?'))return {ok:true,json:async()=>payments};
   return {ok:true,json:async()=>url.includes('/admins?')?(admin?[{id:'admin'}]:[]):url.includes('/students?')?[{id:'student-42'}]:[]};
  };
- const bot=createBot({env,fetcher,now:()=>now});
+ const bot=createBot({env,fetcher,now:()=>now,schedulePoll:(fn)=>polls.push(fn)});
  async function request(body,auth=bot.secret()){
   const res={code:200,setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;return this;}};
   await bot.handler({method:'POST',headers:{'x-telegram-bot-api-secret-token':auth},body},res);return res;
  }
  const update=(data='noya:subscription',id=1)=>({update_id:id,callback_query:{id:'callback',from:{id:42},data,message:{chat:{id:42,type:'private'}}}});
- return {calls,bot,request,update};
+ return {calls,bot,request,update,polls};
 }
 test('webhook rejects forged request before Telegram or DB access',async()=>{
  const f=fixture();assert.equal((await f.request(f.update(),'x'.repeat(64))).code,403);assert.equal(f.calls.length,0);
@@ -101,13 +101,18 @@ test('cancel without paid subscription does not call payment provider',async()=>
  assert.match(f.calls.find(c=>c.url.endsWith('/sendMessage')).body.text,/Нет активной платной/);
  assert.ok(!f.calls.some(c=>c.url.includes('payform.ru')));
 });
-test('bootstrap preserves another webhook and configures only empty/owned webhook',async()=>{
+test('bootstrap preserves foreign webhooks and switches the owned webhook to polling without dropping updates',async()=>{
  let f=fixture({existingWebhook:'https://another.example/hook'});await f.bot.bootstrap();assert.equal(f.calls.length,2);
- f=fixture();await f.bot.bootstrap();const hook=f.calls.find(c=>c.url.endsWith('/setWebhook')).body;
- assert.equal(hook.secret_token.length,64);assert.equal(hook.drop_pending_updates,undefined);
+ f=fixture({existingWebhook:'https://noya-club-joka13.msk1.amvera.tech/api/telegram-bot',
+  pollUpdates:[{update_id:11,message:{text:'/menu',chat:{id:42,type:'private'},from:{id:42}}}]});
+ await f.bot.bootstrap();
+ assert.deepEqual(f.calls.find(c=>c.url.endsWith('/deleteWebhook')).body,{drop_pending_updates:false});
  assert.ok(f.calls.some(c=>c.url.endsWith('/setChatMenuButton')));
+ await f.polls.shift()();
+ assert.ok(f.calls.some(c=>c.url.endsWith('/sendMessage')));
+ await f.polls.shift()();
+ assert.equal(f.calls.filter(c=>c.url.endsWith('/getUpdates')).at(-1).body.offset,12);
 });
-
 
 test('the menu is sent even when Telegram has not yet acknowledged the button', {timeout:1000}, async()=>{
  const f=fixture({stalledAck:true});
