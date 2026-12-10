@@ -11,7 +11,7 @@ test('status uses real Moscow next charge date and never invents one',()=>{
  assert.equal(selectSubscription([],{starts_at:'2026-11-22T00:00:00Z',ends_at:'2026-11-24T00:00:00Z'},now).status,'trial');
 });
 test('menu and support have expected destinations',()=>{
- assert.deepEqual(menu().reply_markup.inline_keyboard.map(r=>r[0].text),['Перейти в канал','Личный кабинет','Noya | Сообщество','Подписка','Служба заботы']);
+ assert.deepEqual(menu().reply_markup.inline_keyboard.map(r=>r[0].text),['Общий чат и подгруппы','Перейти в канал','Личный кабинет','Подписка','Служба заботы']);
  assert.equal(SUPPORT,'https://t.me/m/RC7qGJtgNWVi');
 });
 function fixture({admin=false,existingWebhook='',expiredAck=false,subscriptions=[],payments=[]}={}){
@@ -69,7 +69,7 @@ test('community invitations and approvals use the group and require club access'
  for(const paid of [false,true]){
   const f=fixture({subscriptions:[{prodamus_subscription_id:'profile'}],payments:paid?[{id:'payment'}]:[]});
   const chatId=-1005684126324;
-  assert.equal((await f.request(f.update('noya:community'))).code,200);
+  assert.equal((await f.request({update_id:1,message:{text:'/chat',chat:{id:42,type:'private'},from:{id:42}}})).code,200);
   const invite=f.calls.find(c=>c.url.endsWith('/createChatInviteLink'))?.body;
   assert.deepEqual(invite,paid?{chat_id:String(chatId),name:'NOYA 42',expire_date:Math.floor(now/1000)+3600,creates_join_request:true}:undefined);
   assert.equal((await f.request({update_id:2,chat_join_request:{chat:{id:chatId},from:{id:42}}})).code,200);
