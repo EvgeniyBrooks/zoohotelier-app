@@ -31,34 +31,6 @@ CREATE TABLE public.noya_referral_attributions (
 );
 
 \ir ../supabase/migrations/20261114092234_noya_paid_renewal_reward.sql
-\ir ../supabase/migrations/20261212071500_noya_calendar_month.sql
-
-BEGIN;
-DO $calendar$
-DECLARE
-  member uuid := gen_random_uuid();
-  d timestamptz := date_trunc('year',now() AT TIME ZONE 'Europe/Moscow') AT TIME ZONE 'Europe/Moscow' - interval '20 days' + interval '9 hours';
-  jan timestamptz := d + interval '50 days' - interval '8 hours 45 minutes';
-BEGIN
-  INSERT INTO public.noya_club_checkout_intents(order_num,student_id,created_at)
-  VALUES ('dec',member,d), ('jan',member,jan);
-  PERFORM public.noya_club_record_confirmed_payment('dec','1','800',2900,d);
-  IF NOT EXISTS (SELECT FROM public.club_subscriptions WHERE prodamus_subscription_id='1'
-      AND end_date=next_payment_date AND end_date=d+interval '31 days') THEN
-    RAISE EXCEPTION 'December must have 31 days';
-  END IF;
-  IF jan+interval '27 days'<=now() THEN
-    PERFORM public.noya_club_record_confirmed_payment('jan','2','801',2900,jan);
-    PERFORM public.noya_club_record_confirmed_payment('','2','802',2900,jan+interval '27 days');
-    IF NOT EXISTS (SELECT FROM public.club_subscriptions WHERE prodamus_subscription_id='2'
-        AND end_date=((jan AT TIME ZONE 'Europe/Moscow')+interval '2 months') AT TIME ZONE 'Europe/Moscow'
-        AND next_payment_date=end_date) THEN
-      RAISE EXCEPTION 'Lost original day after February';
-    END IF;
-  END IF;
-END;
-$calendar$;
-ROLLBACK;
 
 BEGIN;
 DO $test$

@@ -238,7 +238,7 @@ test('reward flags do not bypass POST or DELETE subscription checks or normal bo
 test('month five coins require a completed fifth paid period and confirmed sixth payment',async()=>{
   const start=Date.parse('2026-06-01T12:00:00Z'),day=86400000;
   const row={...subscription(new Date(start).toISOString(),'2027-01-01T00:00:00Z'),prodamus_subscription_id:'42'};
-  for(const [elapsed,paymentCount,expected] of [[152,6,403],[153,5,403],[153,6,200]]){
+  for(const [elapsed,paymentCount,expected] of [[149,6,403],[150,5,403],[150,6,200]]){
     let claims=0;
     const {res}=await request({method:'POST',now:new Date(start+elapsed*day).toISOString(),
       body:{action:'claim_fifth_month_gift',studentId:foreignStudentId,coins:99999},

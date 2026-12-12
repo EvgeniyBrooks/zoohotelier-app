@@ -238,7 +238,6 @@ if(require.main===module){
   if(!Number.isInteger(PORT)||PORT<1||PORT>65535)throw new Error('Invalid PORT');
   server.listen(PORT,HOST,()=>{
     console.log('NOYA CLUB listening on '+HOST+':'+PORT);
-    if(process.env.NOYA_CALENDAR_BILLING==='1')require('./lib/noya-billing.cjs').start();
     require('./lib/noya-bot.cjs').bootstrap().catch(()=>console.error('NOYA member bot setup failed'));
   });
   for(const signal of ['SIGTERM','SIGINT']) {
