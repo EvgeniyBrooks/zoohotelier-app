@@ -11,7 +11,7 @@ test('status uses real Moscow next charge date and never invents one',()=>{
  assert.equal(selectSubscription([],{starts_at:'2026-11-22T00:00:00Z',ends_at:'2026-11-24T00:00:00Z'},now).status,'trial');
 });
 test('menu and support have expected destinations',()=>{
- assert.deepEqual(menu().reply_markup.inline_keyboard.map(r=>r[0].text),['Общий чат и подгруппы','Перейти в канал','Личный кабинет','Подписка','Служба заботы']);
+ assert.deepEqual(menu().reply_markup.inline_keyboard.map(r=>r[0].text),['Личный кабинет','Перейти в канал','Общий чат и подгруппы','Моя подписка','Служба заботы']);
  assert.equal(SUPPORT,'https://t.me/m/RC7qGJtgNWVi');
 });
 function fixture({admin=false,existingWebhook='',expiredAck=false,stalledAck=false,pollUpdates=[],subscriptions=[],payments=[],welcomeState}={}){

@@ -3,11 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Меню · NOYA CLUB</title>
+<title>NOYA CLUB by Brooks</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#090909;color:#fff;font:16px system-ui,sans-serif}
 main{max-width:440px;margin:auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))}
+h1 small{display:block;margin-top:2px;font-size:15px;font-weight:500;color:#ddd}
 h1{margin:0 0 24px;color:#f5fa45;font-size:30px}
 nav{display:grid;gap:10px}
 a{display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:12px 16px;border:1px solid #3a3a3a;border-radius:13px;background:#181818;color:#fff;font-weight:700;text-decoration:none}
@@ -17,19 +18,21 @@ a:first-child::after{color:#111}
 a:focus-visible{outline:2px solid #fff;outline-offset:3px}
 </style>
 <main>
-<h1>NOYA CLUB</h1>
+<h1>NOYA CLUB <small>by Brooks</small></h1>
 <nav aria-label="Меню участника">
-<a href="/club.html">Личный кабинет</a>
+<a href="/club.html?view=cabinet">Личный кабинет</a>
 <a href="https://t.me/NoyaClubBrooksBot?start=channel">Перейти в канал</a>
 <a href="https://t.me/NoyaClubBrooksBot?start=community">Общий чат и подгруппы</a>
-<a href="https://t.me/NoyaClubBrooksBot?start=subscription">Подписка</a>
+<a href="https://t.me/NoyaClubBrooksBot?start=subscription">Моя подписка</a>
 <a data-care href="https://t.me/NoyaClubBrooksBot?start=support">Служба заботы</a>
 </nav>
 <p id="menu-status" role="status" aria-live="polite" hidden></p>
 </main>
-<script async src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="./assets/telegram-web-app.js?v=20261123"></script>
 <script>
-window.addEventListener('load',()=>window.Telegram?.WebApp?.ready());
+window.Telegram?.WebApp?.ready();
+window.Telegram?.WebApp?.BackButton?.hide();
+window.Telegram?.WebApp?.expand();
 document.querySelector('nav').addEventListener('click',async event=>{
  const link=event.target.closest('a');
  const webApp=window.Telegram?.WebApp;
