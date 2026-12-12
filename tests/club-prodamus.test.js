@@ -206,7 +206,7 @@ test('checkout test mode shows pay button only to a signed admin',async()=>{
  }finally{global.fetch=oldFetch;delete process.env.NOYA_PRODAMUS_TEST_MODE;cleanup();}
 });
 
-test('club entry immediately gates unpaid guests into Prodamus without an extra form',()=>{
+test('club card leads to Prodamus without an extra form',()=>{
  const fs=require('node:fs');
  const source=fs.readFileSync(require('node:path').join(__dirname,'..','club.html'),'utf8');
  assert.match(source,/window\.location\.replace\(paymentUrl\)/);
@@ -353,7 +353,7 @@ test('Telegram Android has a tapped browser fallback for Prodamus URLs',()=>{
  assert.match(html,/tg\.openLink\(paymentUrl\)/);
  assert.match(html,/paymentButton\.hidden=false/);
  assert.match(html,/window\.location\.replace\(paymentUrl\)/);
- assert.match(html,/window\.setTimeout\(/);
+ assert.doesNotMatch(html,/Если оплата не открылась автоматически/);
 });
 
 test('accepts correctly signed Prodamus multipart/form-data with mixed-case boundary',async()=>{

@@ -23,7 +23,7 @@ test('paid first-time member opens club without checkout, unpaid member reaches 
   const context=vm.createContext({document,location,window:{Telegram:{WebApp:{initData:'fixture'}},location,setTimeout(){}},URLSearchParams,AbortController,setTimeout,clearTimeout,fetch});
   vm.runInContext(part(club,'async function setupNoyaBilling(){','setupNoyaBilling();'),context);await context.setupNoyaBilling();
   if(paid){assert.equal(document.getElementById('noya-payment-redirect').hidden,true);assert.equal(calls.length,1);assert.equal(redirects.length,0);}
-  else{assert.deepEqual(redirects,['https://merchant.payform.ru/test']);assert.equal(document.getElementById('noya-payment-open').hidden,false);}
+  else{assert.equal(redirects.length,0);assert.ok(!calls.includes('/api/club-checkout'));await document.getElementById('noya-payment-open').listeners.click();assert.deepEqual(redirects,['https://merchant.payform.ru/test']);assert.equal(document.getElementById('noya-payment-open').hidden,false);}
  }
 });
 test('new dog owner and diagnosed dog with no published route get useful next steps',()=>{
@@ -63,4 +63,49 @@ test('library network error survives tab changes and can be retried',async()=>{
  tabs[1].listeners.click();const box=document.getElementById('library-content').children[0];assert.equal(box.children[0].textContent,'Связь потеряна');assert.equal(box.children[1].textContent,'Попробовать ещё раз');
  failed=false;await box.children[1].onclick();assert.equal(document.getElementById('library-content').children[0].children[1].textContent,'Избранное пусто');
  document.getElementById('library-content').children[0].children[3].onclick();assert.equal(homeClicks,1);
+});
+
+test('personal card, single tap, openLink, sales closed and failure',async()=>{
+ for(const outcome of ['open','closed','error']){
+  const document=dom(),links=[];
+  let posts=0;
+  const location={search:''};
+  const user={first_name:'Анна',last_name:'Тест',username:outcome==='open'?'anna_demo':undefined};
+  const tg={initData:'fixture',initDataUnsafe:{user},openLink:url=>links.push(url)};
+  const fetch=async(url,opts)=>{
+   if(url==='/api/club-checkout'){
+    posts++;
+    assert.equal(JSON.parse(opts.body).initData,'fixture');
+    if(outcome==='error')throw Error();
+    return {ok:outcome==='open',json:async()=>outcome==='open'?{checkoutUrl:'https://merchant.payform.ru/test'}:{code:'SALES_CLOSED'}};
+   }
+   return {ok:true,json:async()=>({enabled:true})};
+  };
+  const ctx=vm.createContext({document,location,window:{Telegram:{WebApp:tg},location},URLSearchParams,AbortController,setTimeout,clearTimeout,fetch});
+  vm.runInContext(part(club,'async function setupNoyaBilling(){','setupNoyaBilling();'),ctx);
+  await ctx.setupNoyaBilling();
+  assert.equal(posts,0);
+  assert.equal(document.getElementById('noya-greeting').textContent,'Анна, твоя карта');
+  assert.equal(document.getElementById('noya-handle').textContent,user.username?'@anna_demo':'');
+  const btn=document.getElementById('noya-payment-open');
+  await Promise.all([btn.listeners.click(),btn.listeners.click()]);
+  assert.equal(posts,1);
+  assert.deepEqual(links,outcome==='open'?['https://merchant.payform.ru/test']:[]);
+  assert.equal(btn.disabled,false);
+ }
+});
+test('card stays hidden when sales close before entry, and on active membership',async()=>{
+ for(const reason of ['closed','active']){
+  const document=dom(),location={search:''},calls=[];
+  const fetch=async url=>{
+   calls.push(url);
+   const data=url.includes('status=1')?{enabled:true,closed:reason==='closed'}:url.includes('account=1')?{subscription:{status:'active'}}:{};
+   return {ok:true,json:async()=>data};
+  };
+  const ctx=vm.createContext({document,location,window:{Telegram:{WebApp:{initData:'fixture'}},location},URLSearchParams,AbortController,setTimeout,clearTimeout,fetch});
+  vm.runInContext(part(club,'async function setupNoyaBilling(){','setupNoyaBilling();'),ctx);
+  await ctx.setupNoyaBilling();
+  assert.equal(document.getElementById('noya-payment-redirect').hidden,true);
+  assert.ok(!calls.includes('/api/club-checkout'));
+ }
 });

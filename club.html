@@ -12,6 +12,22 @@ html.noya-payment-checking body>main{visibility:hidden!important;pointer-events:
 #noya-payment-redirect .noya-waiting[hidden],#noya-payment-redirect button[hidden]{display:none!important}
 #noya-payment-redirect .noya-waiting{display:block;width:29px;height:29px;border:3px solid #454b28;border-top-color:#f5fa45;border-radius:100%;animation:noya-rotate .7s linear infinite}
 #noya-payment-redirect button{border:0;border-radius:12px;padding:13px 20px;background:#f5fa45;color:#111;font-weight:800}
+
+#noya-payment-redirect{overflow:auto;padding:16px;gap:12px;justify-content:safe center;background:radial-gradient(ellipse at 50% 30%,#232423,#090909 76%);font-family:Arial,sans-serif}
+#noya-payment-redirect [hidden]{display:none!important}
+#noya-payment-redirect>*{flex-shrink:0}
+#noya-personal{width:min(100%,460px);color:white}
+#noya-personal strong{display:block;font:bold clamp(22px,5vw,30px)/1.15 Arial;letter-spacing:-.7px;overflow-wrap:anywhere}
+#noya-personal figure{container-type:inline-size;margin:22px auto 10px;position:relative;aspect-ratio:1376/810;overflow:hidden;border-radius:4.4% / 7.5%;box-shadow:0 16px 32px #0009;max-width:76svh;background:#0e0e0e;animation:cardEnter .65s ease both}
+#noya-personal img{position:absolute;width:111.63%;max-width:none;top:-13%;left:-5.81%}
+#noya-personal figcaption{position:absolute;left:5.5%;bottom:12%;width:47%;text-align:left;overflow-wrap:anywhere;font:bold 4.3cqw/1.14 Arial;color:white}
+#noya-personal bdi{display:block;font:700 3.55cqw/1.25 Arial;color:#ffeb16;margin-bottom:1.4cqw}
+#noya-payment-redirect #noya-payment-open{background:#ffec14;width:min(100%,460px,76svh);padding:17px 4px;font:700 16px Arial;cursor:pointer}
+#noya-invite{color:#ddd;font:14px Arial;text-decoration:none;padding:6px}
+#noya-payment-state:empty{display:none}
+@keyframes cardEnter{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){#noya-personal figure{animation:none}}
+@media(max-height:520px){#noya-personal figure{margin:12px auto 3px;max-width:68svh}#noya-payment-redirect{gap:8px;padding:10px}#noya-personal strong{font-size:23px}}
 #noya-welcome{position:fixed;z-index:10000;inset:0;overflow:auto;display:grid;place-items:center;background:#050505;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
 #noya-welcome[hidden]{display:none}
 #noya-welcome>div{width:min(100%,590px)}
@@ -186,7 +202,10 @@ body.noya-guided-home #noya-next-route{display:none!important}
  <div class="noya-waiting" aria-hidden="true"></div>
  <span id="noya-payment-state">Проверяем доступ…</span>
  <a id="noya-telegram-open" class="button" href="https://t.me/NoyaClubBrooksBot?startapp" hidden>Открыть в Telegram</a>
- <button type="button" id="noya-payment-open" hidden>Открыть оплату в браузере</button>
+ <div id="noya-personal" hidden><strong id="noya-greeting"></strong><figure><img alt="NOYA CLUB by brooks" src="./assets/noya-member.webp?v=1" loading="lazy"><figcaption><bdi id="noya-handle"></bdi><span id="noya-holder"></span></figcaption></figure></div>
+ <button type="button" id="noya-payment-open" hidden>Оплатить 2 900 ₽ в месяц</button>
+ <a id="noya-invite" href="https://youtu.be/IDz7tJmcL_Q" target="_blank" rel="noopener noreferrer" hidden>▷　Смотреть видеоприглашение</a>
+ <button type="button" id="noya-check-access" hidden>Проверить доступ</button>
  <button type="button" id="noya-payment-retry" hidden>Попробовать ещё раз</button>
 </div>
 <section id="noya-welcome" aria-labelledby="noya-welcome-title" hidden>
@@ -422,7 +441,7 @@ document.getElementById('noya-route-open').addEventListener('click',()=>showScre
 function showLinkedScreen(){showScreen(location.hash.slice(1)||'home');}
 window.addEventListener('hashchange',showLinkedScreen);
 showLinkedScreen();
-// New guests go directly to Prodamus, without an intermediate in-app checkout.
+// Show the member card first. Only the join button initiates checkout.
 async function setupNoyaBilling(){
  const billingFetch=(url,options={})=>{
   const controller=new AbortController();
@@ -435,17 +454,66 @@ async function setupNoyaBilling(){
  const paymentButton=document.getElementById('noya-payment-open');
  const wait=curtain.querySelector('.noya-waiting');
  const initData=window.Telegram?.WebApp?.initData;
- let paymentUrl='';
- // Telegram Android may refuse a cross-domain WebView navigation that works on iOS.
- // Telegram.WebApp.openLink must run synchronously from a real tap on Android.
- paymentButton.addEventListener('click',()=>{
-  if(!paymentUrl)return;
-  const tg=window.Telegram?.WebApp;
-  if(typeof tg?.openLink==='function'){
-   try{tg.openLink(paymentUrl);return;}catch(_){}
+ function displayCard(user){
+  const first=String(user?.first_name||'').trim();
+  const full=[first,user?.last_name].filter(Boolean).join(' ');
+  document.getElementById('noya-greeting').textContent=first?first+', твоя карта':'Твоя карта';
+  document.getElementById('noya-handle').textContent=user?.username?'@'+user.username:'';
+  document.getElementById('noya-holder').textContent=full.toUpperCase();
+  document.getElementById('noya-personal').hidden=false;
+  document.getElementById('noya-invite').hidden=false;
+ }
+ let pending=false,checkoutOpened=false;
+ const refreshAccess=async()=>{
+  if(!checkoutOpened||pending||document.hidden||curtain.hidden)return;
+  pending=true;
+  paymentButton.disabled=true;
+  try{
+   const r=await billingFetch('/api/club-trial',{headers:{'x-telegram-init-data':initData},cache:'no-store'});
+   if(!r.ok)throw Error();
+   const t=await r.json();
+   if(t.welcomeRequired||t.paidActive||t.freeAccess){window.location.reload();return;}
+   state.textContent='Если платёж прошёл, дождись подтверждения и проверь доступ.';
+  }catch{
+   state.textContent='Не удалось проверить доступ. Попробуй ещё раз.';
+  }finally{
+   pending=false;
+   paymentButton.disabled=false;
   }
-  // A regular browser always gets a clickable HTTPS fallback too.
-  window.location.assign(paymentUrl);
+ };
+ document.addEventListener('visibilitychange',refreshAccess);
+ const checkAccess=document.getElementById('noya-check-access');
+ checkAccess.addEventListener('click',refreshAccess);
+ paymentButton.addEventListener('click',async()=>{
+  if(pending||paymentButton.hidden||curtain.hidden)return;
+  const label=paymentButton.textContent;
+  state.textContent='';
+  paymentButton.textContent='Открываем Prodamus…';
+  pending=true;
+  paymentButton.disabled=true;
+  try{
+   const response=await billingFetch('/api/club-checkout',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({initData}),cache:'no-store'
+   });
+   const data=await response.json();
+   if(data.code==='SALES_CLOSED'){paymentButton.hidden=true;state.textContent='Набор закрыт';return;}
+   if(!response.ok||!data.checkoutUrl)throw Error();
+   const paymentUrl=data.checkoutUrl;
+   checkoutOpened=true;
+   checkAccess.hidden=false;
+   const tg=window.Telegram?.WebApp;
+   if(typeof tg?.openLink==='function'){
+    try{tg.openLink(paymentUrl);return;}catch(_){}
+   }
+   window.location.replace(paymentUrl);
+  }catch{
+   state.textContent='Не удалось открыть Prodamus. Нажми «Оплатить» ещё раз.';
+  }finally{
+   paymentButton.textContent=label;
+   pending=false;
+   paymentButton.disabled=false;
+  }
  });
  const hide=()=>{document.documentElement.classList.remove('noya-payment-checking');curtain.hidden=true;};
  const showFreeAccess=()=>{
@@ -475,7 +543,7 @@ async function setupNoyaBilling(){
    /^ref_[a-f0-9]{24}$/.test(referralStart)?referralStart.slice(4):null;
  if(!initData){wait.hidden=true;state.textContent='Войди через Telegram, чтобы открыть свой клуб.';document.getElementById('noya-telegram-open').hidden=false;return;}
  const begin=async()=>{
-  retry.hidden=true;paymentButton.hidden=true;paymentUrl='';
+  retry.hidden=true;paymentButton.hidden=true;
   wait.hidden=false;state.textContent='Проверяем доступ…';
   try{
    if(referralCode){
@@ -552,29 +620,12 @@ async function setupNoyaBilling(){
    if(!account.ok)throw Error('Не удалось проверить подписку');
    const profile=await account.json();
    if(profile?.subscription?.status==='active'){hide();return;}
-   const response=await billingFetch('/api/club-checkout',{
-    method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({initData}),cache:'no-store'
-   });
-   const data=await response.json();
-   if(data.code==='SALES_CLOSED'){hide();return;}
-   if(!response.ok||!data.checkoutUrl)throw Error('Не удалось сформировать ссылку на оплату');
-   // The Prodamus payform—not our app—displays renewal terms and obtains consent.
-   paymentUrl=data.checkoutUrl;
+   wait.hidden=true;
+   state.textContent='';
+   const viewer=window.Telegram?.WebApp?.initDataUnsafe?.user;
+   displayCard(viewer);
+   if(config.priceRub>0)paymentButton.textContent='Оплатить '+Number(config.priceRub).toLocaleString('ru-RU')+' ₽ в месяц';
    paymentButton.hidden=false;
-   state.textContent='Открываем Prodamus…';
-   // Keep automatic navigation for compatible Telegram/WebView clients.
-   // On Android, a direct cross-origin redirect may be blocked or stay inside
-   // the Mini App; the visible button lets the customer open the same URL with
-   // the official Telegram openLink API (which requires a user gesture).
-   try{window.location.replace(paymentUrl);}catch(_){}
-   window.setTimeout(()=>{
-    if(!curtain.hidden && paymentUrl && document.visibilityState!=='hidden'){
-     wait.hidden=true;
-     state.textContent='Если оплата не открылась автоматически, нажми кнопку:';
-     paymentButton.hidden=false;
-    }
-   },1800);
   }catch(error){
    wait.hidden=true;
    state.textContent=error?.name==='AbortError'
