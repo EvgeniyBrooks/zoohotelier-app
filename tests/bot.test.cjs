@@ -50,7 +50,7 @@ test('welcome gates the bot menu, invitations and existing join links until comp
  const join={chat:{id:-1004454031969},from:{id:42}};
  for(const [i,command] of ['menu','channel','community'].entries()){
   assert.equal((await f.request(f.update('noya:'+command,i+1))).code,200);
-  assert.equal(f.calls.filter(c=>c.url.endsWith('/sendMessage')).at(-1).body.reply_markup.inline_keyboard[0][0].text,'Смотреть приветствие');
+  assert.equal(f.calls.filter(c=>c.url.endsWith('/sendMessage')).at(-1).body.reply_markup.inline_keyboard[0][0].text,'Открыть NOYA CLUB');
  }
  await f.request({update_id:4,chat_join_request:join});
  assert.ok(f.calls.some(c=>c.url.endsWith('/declineChatJoinRequest')));

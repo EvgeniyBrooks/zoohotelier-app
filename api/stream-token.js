@@ -54,7 +54,7 @@ async function live(req,res){
   if(folderAction){
    if(!admins.length&&!paidClub)throw fail(403,'Видео доступно при активной подписке NOYA CLUB');
    if(!admins.length&&await welcome.pending(user.id))
-    throw fail(403,'Сначала досмотри приветственное видео.');
+    throw fail(403,'Посмотри или пропусти приветственное видео.');
    const [,folder,operation]=folderAction;
    const videos=videoFolders[folder];
    const views=await db('noya_video_views?select=video_id&student_id=eq.'+student+'&folder=eq.'+progressFolder(folder)+'&limit=1000');
@@ -89,7 +89,7 @@ async function live(req,res){
   const ownsCourse=enrollments.some(e=>e.course_id===courseId&&(!e.access_start_date||Date.parse(e.access_start_date)<=now)&&(!e.access_end_date||Date.parse(e.access_end_date)>now));
   if(!admins.length&&!ownsCourse){
    if(!paidClub)throw fail(403,'Course access required');
-   if(await welcome.pending(user.id))throw fail(403,'Сначала досмотри приветственное видео.');
+   if(await welcome.pending(user.id))throw fail(403,'Посмотри или пропусти приветственное видео.');
   }
   // Signed video tokens and completions use the same server-side gate.
   let scheduled=null;

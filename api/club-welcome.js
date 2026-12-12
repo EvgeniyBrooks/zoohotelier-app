@@ -10,6 +10,18 @@ module.exports=async(req,res)=>{
   const state=await welcome.status(user.id);
   if(!state||state.completed)return res.status(200).json({required:false});
   if(req.method==='POST'){
+   if(req.body?.skip===true){
+    // Only finish onboarding for the verified member. Keep actual viewing progress.
+    const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const result=await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+'/rest/v1/noya_club_welcome?on_conflict=student_id',{
+     method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',
+      Prefer:'resolution=merge-duplicates,return=minimal'},
+     body:JSON.stringify({student_id:state.student_id,completed_at:new Date().toISOString()}),
+     signal:AbortSignal.timeout(8000)
+    });
+    if(!result.ok)throw Error('Could not skip welcome');
+    return res.status(200).json({required:false});
+   }
    const {position,ended=false}=req.body;
    if(!Number.isInteger(position)||position<0||position>209||typeof ended!=='boolean')
     return res.status(400).json({error:'Invalid playback progress'});

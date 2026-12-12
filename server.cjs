@@ -158,7 +158,7 @@ async function serveApi(req,res,pathname,url) {
       return json(res,401,{error:'Открой NOYA CLUB через Telegram.'});
     }
     if(await welcome.pending(who.id))
-      return json(res,403,{code:'WELCOME_REQUIRED',error:'Сначала досмотри приветственное видео.'});
+      return json(res,403,{code:'WELCOME_REQUIRED',error:'Посмотри или пропусти приветственное видео.'});
   }
   require('./lib/noya-care-signals.cjs').observe(req,res,endpoint);
   const handler=await handlerFor(endpoint);

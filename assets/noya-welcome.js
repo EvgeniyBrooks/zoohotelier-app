@@ -21,7 +21,27 @@
   document.getElementById('noya-payment-redirect').hidden=true;
   screen.hidden=false;
   screen.querySelector('h1').focus();
-  enter.onclick=()=>location.reload();
+  const skip=screen.querySelector('[data-skip]');
+  const menu=()=>location.replace('./club-menu.html');
+  enter.onclick=menu;
+  // Independent of Cloudflare and the playback progress queue.
+  skip.onclick=async()=>{
+   if(skip.disabled||skip.hidden)return;
+   skip.disabled=true;
+   skip.textContent='Открываем меню…';
+   try{
+    const response=await request('/api/club-welcome',{
+     method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({initData,skip:true}),cache:'no-store'
+    });
+    if(!response.ok||(await response.json()).required!==false)throw Error('Skip failed');
+    menu();
+   }catch{
+    skip.disabled=false;
+    skip.textContent='Пропустить видео';
+    failed('Не удалось открыть меню. Нажми «Пропустить видео» ещё раз.');
+   }
+  };
 
   let player;
   let saved=0,lastPosition=0;
@@ -29,6 +49,8 @@
   let queue=Promise.resolve();
   function completed(){
    message.textContent='Приветствие просмотрено.';
+   skip.hidden=true;
+   enter.hidden=false;
    enter.disabled=false;
    retry.hidden=true;
   }
@@ -57,7 +79,7 @@
   }
   async function start(){
    retry.hidden=true;
-   message.textContent='Загружаем видео…';
+   message.textContent='Загружаем видео… Его можно пропустить.';
    try{
     const response=await request('/api/club-welcome',{headers:{'x-telegram-init-data':initData},cache:'no-store'});
     if(!response.ok)throw new Error('Welcome unavailable');
@@ -71,7 +93,7 @@
     frame.src=url;
     const currentPlayer=Stream(frame);
     player=currentPlayer;
-    message.textContent=saved?'Можно продолжить с сохранённого места.':'Досмотри видео, чтобы войти в клуб.';
+    message.textContent=saved?'Можно продолжить с сохранённого места.':'Посмотри приветствие или сразу переходи в меню.';
     currentPlayer.addEventListener('play',()=>{
      if(player===currentPlayer)store(saved);
     });
