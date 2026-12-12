@@ -183,3 +183,27 @@ test('comments require confirmed NOYA payment for requests and direct messages i
   assert.equal(f.calls.some(c=>c.url.includes('noya_group_members?')&&c.body.chat_id===String(chat.id)),paid);
  }
 });
+
+test('round upload returns a video note to the private admin once, never to another chat',async()=>{
+ const env={NOYA_TELEGRAM_BOT_TOKEN:'test-token',NEXT_PUBLIC_SUPABASE_URL:'https://db.example',SUPABASE_SERVICE_ROLE_KEY:'test-service'};
+ const uploads=[];
+ const fetcher=async(url,opts)=>{
+  if(url.includes('/admins?'))return Response.json(url.includes('eq.42&')?[{id:1}]:[]);
+  if(url.endsWith('/getFile'))return Response.json({ok:true,result:{file_path:'documents/file_12.mp4',file_size:3}});
+  if(url.includes('/file/bot'))return new Response('abc');
+  if(url.endsWith('/sendVideoNote')){uploads.push(opts.body);return Response.json({ok:true,result:{video_note:{length:400}}});}
+  throw Error('unexpected call');
+ };
+ const bot=createBot({env,fetcher});
+ async function run(id,uid,chat=uid){
+  const message={from:{id:uid},chat:{id:chat,type:'private'},caption:'/round',document:{file_id:'test',file_size:3,mime_type:'video/mp4'}};
+  const res={setHeader(){},status(n){this.code=n;return this},json(){}};
+  await bot.handler({method:'POST',headers:{'x-telegram-bot-api-secret-token':bot.secret()},body:{update_id:id,message}},res);
+  assert.equal(res.code,200);
+ }
+ await run(1,12);await run(2,42,12);assert.equal(uploads.length,0);
+ await run(3,42);await run(3,42);
+ assert.equal(uploads.length,1);
+ assert.equal(uploads[0].get('chat_id'),'42');
+ assert.equal(await uploads[0].get('video_note').text(),'abc');
+});
