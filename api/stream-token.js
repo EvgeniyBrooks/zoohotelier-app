@@ -32,23 +32,34 @@ async function live(req,res){
    return response.status===204?[]:response.json();
   }
   const students=await db('students?select=id&telegram_id=eq.'+encodeURIComponent(user.id)+'&limit=1');
-  if(!students.length)throw fail(403,'Course access required');
-  const student=students[0].id;
+  const action=req.body.action;
+  const student=students[0]?.id;
+  if(!student&&action!=='welcome_replay')throw fail(403,'Course access required');
   const [admins,clubSubscriptions]=await Promise.all([
    db('admins?select=id&telegram_id=eq.'+encodeURIComponent(user.id)+'&limit=1'),
-   db('club_subscriptions?select=status,start_date,end_date&student_id=eq.'+student+'&status=eq.active&limit=20')
+   student?db('club_subscriptions?select=status,start_date,end_date&student_id=eq.'+student+'&status=eq.active&limit=20'):Promise.resolve([])
   ]);
   const now=Date.now();
   const paidClub=clubSubscriptions.some(s=>s.status==='active'&&
    (!s.start_date||Number.isFinite(Date.parse(s.start_date))&&Date.parse(s.start_date)<=now)&&
    (!s.end_date||Number.isFinite(Date.parse(s.end_date))&&Date.parse(s.end_date)>now));
-  const action=req.body.action;
   async function signVideo(videoId){
    if(!process.env.CLOUDFLARE_ACCOUNT_ID||!process.env.CLOUDFLARE_API_TOKEN)throw fail(503,'Video service unavailable');
    const cf=await fetch('https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/stream/'+videoId+'/token',{method:'POST',headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({exp:Math.floor(Date.now()/1000)+900,downloadable:false}),signal:AbortSignal.timeout(10000)});
    const data=await cf.json().catch(()=>null);
    if(!cf.ok||!data?.success||!data.result?.token)throw fail(502,'Video unavailable');
    return data.result.token;
+  }
+  if(action==='welcome_replay'){
+   if(!admins.length&&!paidClub){
+    const trials=student?await db('noya_club_trials?select=starts_at,ends_at&student_id=eq.'+student+'&limit=20'):[];
+    if(!trials.some(trial=>Date.parse(trial.starts_at)<=now&&Date.parse(trial.ends_at)>now))
+     throw fail(403,'Видео доступно участникам NOYA CLUB.');
+   }
+   if(!admins.length&&await welcome.pending(user.id))throw fail(403,'Сначала досмотри приветственное видео.');
+   const video=welcome.config()?.video;
+   if(!video)throw fail(503,'Приветствие пока недоступно.');
+   return res.status(200).json({ok:true,token:await signVideo(video)});
   }
   const folderAction=/^(podcast|training|puppy)_(list|watch|mark_watched)$/.exec(action);
   if(folderAction){
@@ -267,7 +278,8 @@ async function live(req,res){
  }catch(e){if(!e.status)console.error('Course live error',e.message);return res.status(e.status||500).json({error:e.status?e.message:'Server error'})}
 }
 export default async function handler(req, res) {
-  if(req.method==='POST'&&/^(live_|course_|folder_|podcast_|training_|puppy_)/.test(String(req.body?.action||'')))return live(req,res);
+  const action=req.body?.action;
+  if(req.method==='POST'&&(action==='welcome_replay'||/^(live_|course_|folder_|podcast_|training_|puppy_)/.test(String(action||''))))return live(req,res);
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Allow','POST');
   return res.status(405).json({error:'Use authenticated POST for video playback'});
