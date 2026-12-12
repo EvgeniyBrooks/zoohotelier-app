@@ -30,7 +30,7 @@ async function run(method,initData,body={},mock){
 function dbFixture({active=true,own=true}={}){
  return (path,opts)=>{
   if(path.startsWith('/rest/v1/students?'))return [{id:studentId}];
-  if(path.startsWith('/rest/v1/club_subscriptions?'))return active?[{status:'active',start_date:null,end_date:null}]:[];
+  if(path.startsWith('/rest/v1/noya_verified_club_subscriptions?'))return active?[{status:'active',start_date:null,end_date:null}]:[];
   if(path.startsWith('/rest/v1/admins?'))return [];
   if(path.startsWith('/rest/v1/club_dogs?')){
    if(opts.method==='POST')return [{id:dogId,name:'Ноя'}];

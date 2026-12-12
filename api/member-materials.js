@@ -77,20 +77,18 @@ export default async function handler(req,res){
   const students=await db('students?select=id&telegram_id=eq.'+encodeURIComponent(who)+'&limit=1');
   if(!students.length)throw fail(403,'Аккаунт NOYA CLUB не найден');
   const student=students[0].id,now=Date.now();
-  const [admins,subscriptions,trials,enrollments,courses]=await Promise.all([
+  const [admins,subscriptions,enrollments,courses]=await Promise.all([
    db('admins?select=id&telegram_id=eq.'+who+'&limit=1'),
-   db('club_subscriptions?select=start_date,end_date,status&student_id=eq.'+student+'&status=eq.active&limit=30'),
-   db('noya_club_trials?select=starts_at,ends_at&student_id=eq.'+student+'&limit=20'),
+   db('noya_verified_club_subscriptions?select=start_date,end_date,status&student_id=eq.'+student+'&status=eq.active&limit=30'),
    db('enrollments?select=course_id,status,access_start_date,access_end_date&student_id=eq.'+student+'&status=eq.active&limit=50'),
    db('courses?select=id,title&title=eq.'+encodeURIComponent('Управление вниманием')+'&limit=1')
   ]);
   const admin=admins.length>0,clubPaid=subscriptions.some(s=>activePeriod(s,now));
-  const trial=trials.some(t=>Date.parse(t.starts_at)<=now&&Date.parse(t.ends_at)>now);
   const courseId=courses[0]?.id;
   const coursePaid=Boolean(courseId)&&enrollments.some(e=>e.course_id===courseId&&activePeriod({start_date:e.access_start_date,end_date:e.access_end_date},now));
   const welcomeRequired=!admin&&clubPaid&&await welcome.pending(who);
   const canCourse=!!courseId&&(admin||coursePaid||(clubPaid&&!welcomeRequired));
-  const canLive=canCourse,canClub=admin||(!welcomeRequired&&(clubPaid||trial));
+  const canLive=canCourse,canClub=admin||(!welcomeRequired&&clubPaid);
   const allowed={course:canCourse,live:canLive,club:canClub};
   const action=req.body?.action||'list';
   if(action==='download'){

@@ -74,3 +74,13 @@ test('crash after banning is recovered by unban and persisted removal',async()=>
  const f=setup({memberStatus:'kicked'});await f.ops.removeIfExpired(42);
  assert.ok(f.calls.some(c=>c.method==='unbanChatMember'));assert.ok(!f.calls.some(c=>c.method==='banChatMember'));
 });
+
+test('direct group entries are rechecked in the correct chat, including renewals',async()=>{
+ for(const id of [-1005973812390,-1005684126324])for(const options of [{},{access:true},{renewDuringCheck:true}]){
+  const f=setup(options);
+  await f.ops.memberEvent({chat:{id},date:now/1000,new_chat_member:{user:{id:42},status:'member'}});
+  assert.ok(f.calls.some(c=>c.path?.startsWith('noya_group_members?')&&c.body.chat_id===String(id)));
+  const bans=f.calls.filter(c=>c.method==='banChatMember');
+  assert.deepEqual(bans.map(c=>c.body.chat_id),options.access||options.renewDuringCheck?[]:[String(id)]);
+ }
+});

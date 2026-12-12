@@ -57,7 +57,7 @@ async function run(action,lessonId,opts={}){
   if(resource==='admins')rows=[];
   if(resource==='courses')rows=[{id:course}];
   if(resource==='enrollments')rows=[{course_id:course,access_start_date:null,access_end_date:null}];
-  if(resource==='club_subscriptions')rows=opts.paid?[{status:'active',start_date:null,end_date:null}]:[];
+  if(resource==='noya_verified_club_subscriptions')rows=opts.paid?[{status:'active',start_date:null,end_date:null}]:[];
   if(resource==='noya_club_trials'&&opts.trial)rows=[{starts_at:'2020-01-01',ends_at:'2100-01-01'}];
   if(resource==='noya_club_welcome_status'&&opts.pending)rows=[{completed:false}];
   if(resource==='course_blocks')rows=[
@@ -86,8 +86,8 @@ async function run(action,lessonId,opts={}){
   else process.env.NOYA_WELCOME_START_AT=previousStart;
  }
 }
-test('welcome replay signs video for club members and trial users without bypassing onboarding',async()=>{
- for(const options of [{paid:true},{trial:true}]){
+test('welcome replay signs video for verified club members without bypassing onboarding',async()=>{
+ for(const options of [{paid:true}]){
   const replay=await run('welcome_replay',null,{...options,welcome:true});
   assert.equal(replay.code,200);
   assert.equal(replay.body.token,'test-signed-stream-token');
@@ -97,6 +97,7 @@ test('welcome replay signs video for club members and trial users without bypass
   assert.equal(denied.code,403);
   assert.ok(!denied.visited.some(request=>request.host==='api.cloudflare.com'));
  }
+ assert.equal((await run('welcome_replay',null,{welcome:true,trial:true})).code,403);
  const trialOnly=await run('podcast_list',null,{welcome:true,trial:true});
  assert.equal(trialOnly.code,403);
 });

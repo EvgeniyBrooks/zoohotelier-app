@@ -57,7 +57,7 @@ function network(options={}){
    if(method==='POST')return new Response(JSON.stringify([{telegram_id:111111111,role:'kinolog',enabled:true}]),{status:201});
    return new Response(JSON.stringify(options.staff?[{role:'kinolog',enabled:true}]:[]));
   }
-  if(p.endsWith('/club_subscriptions'))return new Response(JSON.stringify(options.member?[{status:'active',start_date:'2020-01-01',end_date:'2030-01-01'}]:[]));
+  if(p.endsWith('/noya_verified_club_subscriptions'))return new Response(JSON.stringify(options.member?[{status:'active',start_date:'2020-01-01',end_date:'2030-01-01'}]:[]));
   if(p.endsWith('/noya_club_trials'))return new Response('[]');
   if(p.endsWith('/noya_review_orders')){
    if(method==='POST'){

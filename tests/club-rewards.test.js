@@ -38,7 +38,7 @@ async function request(options={}){
     if(options.fetchResponse)return options.fetchResponse(parsed,init);
     let data;
     if(table==='students')data=options.students===undefined?[{id:studentId}]:options.students;
-    else if(table==='club_subscriptions')data=options.rows===undefined?[subscription()]:options.rows;
+    else if(table==='noya_verified_club_subscriptions')data=options.rows===undefined?[subscription()]:options.rows;
     else throw new Error('Reward must not access '+table);
     return {ok:true,status:200,json:async()=>data};
   };
@@ -109,7 +109,7 @@ test('client supplied student and Telegram IDs cannot borrow another member earn
     if(url.pathname.endsWith('/students')){
       assert.equal(url.searchParams.get('telegram_id'),'eq.123456789');
       data=[{id:studentId}];
-    }else if(url.pathname.endsWith('/club_subscriptions')){
+    }else if(url.pathname.endsWith('/noya_verified_club_subscriptions')){
       data=url.searchParams.get('student_id')==='eq.'+studentId?[subscription('2026-11-01T00:00:00.000Z',null)]:[subscription('2020-01-01T00:00:00.000Z',null)];
     }else throw new Error('Unexpected reward table');
     return {ok:true,status:200,json:async()=>data};
@@ -196,7 +196,7 @@ test('admin records cannot bypass the reward subscription and full-month gate',a
 });
 
 test('database failures remain errors and never return private reward content',async()=>{
-  for(const table of ['students','club_subscriptions']){
+  for(const table of ['students','noya_verified_club_subscriptions']){
     const {res}=await request({fetchResponse:async url=>{
       if(url.pathname.endsWith('/'+table))return {ok:false,status:503,json:async()=>({code:'XX000',message:'private database detail'})};
       return {ok:true,status:200,json:async()=>[{id:studentId}]};
@@ -207,7 +207,7 @@ test('database failures remain errors and never return private reward content',a
 });
 
 test('malformed successful database responses cannot be mistaken for reward access',async()=>{
-  for(const table of ['students','club_subscriptions']){
+  for(const table of ['students','noya_verified_club_subscriptions']){
     const {res}=await request({fetchResponse:async url=>({ok:true,status:200,json:async()=>url.pathname.endsWith('/'+table)?null:[{id:studentId}]})});
     assert.equal(res.statusCode,502);
     assert.deepEqual(res.body,{error:'Database operation failed'});
@@ -221,7 +221,7 @@ test('reward flags do not bypass POST or DELETE subscription checks or normal bo
         const table=url.pathname.split('/').pop();
         let data;
         if(table==='students')data=[{id:studentId}];
-        else if(table==='club_subscriptions')data=active?[subscription('2020-01-01T00:00:00.000Z',null)]:[];
+        else if(table==='noya_verified_club_subscriptions')data=active?[subscription('2020-01-01T00:00:00.000Z',null)]:[];
         else if(table==='admins')data=[];
         else throw new Error('Invalid body must not mutate '+table);
         return {ok:true,status:200,json:async()=>data};
@@ -246,7 +246,7 @@ test('month five coins require a completed fifth paid period and confirmed sixth
         const table=url.pathname.split('/').pop();
         let data;
         if(table==='students')data=[{id:studentId}];
-        else if(table==='club_subscriptions')data=[row];
+        else if(table==='noya_verified_club_subscriptions')data=[row];
         else if(table==='payments')data=Array.from({length:paymentCount},(_,i)=>({
           prodamus_payment_id:String(i+1),product_id:'noya:42',status:'paid',currency:'RUB',amount:2900,
           paid_at:new Date(start+(i===5?149:i*30)*day).toISOString()

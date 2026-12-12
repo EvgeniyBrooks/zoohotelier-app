@@ -94,7 +94,7 @@ test('personal card, single tap, openLink, sales closed and failure',async()=>{
   assert.equal(btn.disabled,false);
  }
 });
-test('card stays hidden when sales close before entry, and on active membership',async()=>{
+test('closed sales keep unpaid visitors behind the gate while active members enter',async()=>{
  for(const reason of ['closed','active']){
   const document=dom(),location={search:''},calls=[];
   const fetch=async url=>{
@@ -105,7 +105,7 @@ test('card stays hidden when sales close before entry, and on active membership'
   const ctx=vm.createContext({document,location,window:{Telegram:{WebApp:{initData:'fixture'}},location},URLSearchParams,AbortController,setTimeout,clearTimeout,fetch});
   vm.runInContext(part(club,'async function setupNoyaBilling(){','setupNoyaBilling();'),ctx);
   await ctx.setupNoyaBilling();
-  assert.equal(document.getElementById('noya-payment-redirect').hidden,true);
+  assert.equal(document.getElementById('noya-payment-redirect').hidden,reason==='active');
   assert.ok(!calls.includes('/api/club-checkout'));
  }
 });

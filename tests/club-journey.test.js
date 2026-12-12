@@ -41,7 +41,7 @@ function mock(opts={}){
   if(p.endsWith('/students'))value=opts.noStudent?[]:[{id:student}];
   else if(p.endsWith('/admins'))value=opts.admin?[{id:student}]:[];
   else if(p.endsWith('/noya_review_staff'))value=opts.coach?[{role:'coach',enabled:true}]:[];
-  else if(p.endsWith('/club_subscriptions'))value=opts.member===false?[]:[{start_date:null,end_date:null}];
+  else if(p.endsWith('/noya_verified_club_subscriptions'))value=opts.member===false?[]:[{start_date:null,end_date:null}];
   else if(p.endsWith('/noya_club_trials'))value=[];
   else if(p.endsWith('/enrollments'))value=[];
   else if(p.endsWith('/courses'))value=[{id:course}];

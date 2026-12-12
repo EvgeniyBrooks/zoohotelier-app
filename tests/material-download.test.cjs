@@ -30,7 +30,7 @@ test('private PDF downloads enforce club access and sign only the allowed file',
    const route=new URL(url).pathname;
    if(route.startsWith('/storage/'))return Response.json(options.signed||{signedURL:'/object/sign/club-rewards/NOYA_4_principles.pdf?token=fixture-token'},{status:options.storageStatus||200});
    const table=route.split('/').pop();
-   const tables={students:[{id:'student-fixture'}],admins:options.admin?[{id:'admin'}]:[],club_subscriptions:options.paid?[{end_date:new Date(Date.now()+60000).toISOString()}]:[],noya_club_trials:options.trial?[{starts_at:new Date(Date.now()-60000).toISOString(),ends_at:new Date(Date.now()+60000).toISOString()}]:[],enrollments:options.course?[{course_id:'course-fixture'}]:[],courses:[{id:'course-fixture'}]};
+   const tables={students:[{id:'student-fixture'}],admins:options.admin?[{id:'admin'}]:[],noya_verified_club_subscriptions:options.paid?[{end_date:new Date(Date.now()+60000).toISOString()}]:[],noya_club_trials:options.trial?[{starts_at:new Date(Date.now()-60000).toISOString(),ends_at:new Date(Date.now()+60000).toISOString()}]:[],enrollments:options.course?[{course_id:'course-fixture'}]:[],courses:[{id:'course-fixture'}]};
    assert.ok(Object.hasOwn(tables,table),'unexpected query: '+table);
    return Response.json(tables[table]);
   };
@@ -39,7 +39,8 @@ test('private PDF downloads enforce club access and sign only the allowed file',
   return {res,calls,signCalls:calls.filter(c=>c.url.includes('/storage/'))};
  }
  await t.test('invalid Telegram session never queries storage',async()=>{const r=await request({invalid:true,paid:true});assert.equal(r.res.statusCode,401);assert.equal(r.calls.length,0)});
- for(const access of ['paid','trial','admin'])await t.test(access+' receives a short-lived attachment link',async()=>{
+ await t.test('trial cannot obtain a download',async()=>{const r=await request({trial:true});assert.equal(r.res.statusCode,403);assert.equal(r.signCalls.length,0)});
+ for(const access of ['paid','admin'])await t.test(access+' receives a short-lived attachment link',async()=>{
   const r=await request({[access]:true});assert.equal(r.res.statusCode,200);assert.equal(r.signCalls.length,1);
   assert.equal(r.res.headers['Cache-Control'],'private,no-store');
   assert.equal(r.res.body.fileName,'NOYA_4_principles.pdf');assert.equal(r.res.body.expiresIn,300);

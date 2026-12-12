@@ -56,13 +56,9 @@ async function hasClub(identity){
  if(identity.admin)return true;
  if(!identity.student)return false;
  const sid=encodeURIComponent(identity.student);
- const [subscriptions,trials]=await Promise.all([
-  db('club_subscriptions?select=start_date,end_date,status&student_id=eq.'+sid+'&status=eq.active&limit=20'),
-  db('noya_club_trials?select=starts_at,ends_at&student_id=eq.'+sid+'&limit=10')
- ]);
+ const subscriptions=await db('noya_verified_club_subscriptions?select=start_date,end_date,status&student_id=eq.'+sid+'&status=eq.active&limit=20');
  const now=Date.now();
- return subscriptions.some(r=>r.status==='active'&&(!r.start_date||Date.parse(r.start_date)<=now)&&(!r.end_date||Date.parse(r.end_date)>now))
-  ||trials.some(r=>Date.parse(r.starts_at)<=now&&Date.parse(r.ends_at)>now);
+ return subscriptions.some(r=>r.status==='active'&&(!r.start_date||Date.parse(r.start_date)<=now)&&(!r.end_date||Date.parse(r.end_date)>now));
 }
 function catalog(auth){
  return Object.entries(SERVICES).map(([code,v])=>({code,...v,
@@ -116,7 +112,7 @@ async function ensureReferralStudent(auth){
 }
 async function coinWallet(auth){
  if(!auth.student)throw fail(403,'Club account required');
- if(!(await hasClub(auth)))throw fail(403,'Active club or trial required');
+ if(!(await hasClub(auth)))throw fail(403,'Active club required');
  const rpc=await db('rpc/noya_coin_sync','POST',{p_student_id:auth.student});
  const wallet=rpc?.[0]||{balance:0,lifetime_earned:0,lifetime_spent:0};
  const [redemptions,history,referrals]=await Promise.all([

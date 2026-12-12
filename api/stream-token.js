@@ -37,7 +37,7 @@ async function live(req,res){
   if(!student&&action!=='welcome_replay')throw fail(403,'Course access required');
   const [admins,clubSubscriptions]=await Promise.all([
    db('admins?select=id&telegram_id=eq.'+encodeURIComponent(user.id)+'&limit=1'),
-   student?db('club_subscriptions?select=status,start_date,end_date&student_id=eq.'+student+'&status=eq.active&limit=20'):Promise.resolve([])
+   student?db('noya_verified_club_subscriptions?select=status,start_date,end_date&student_id=eq.'+student+'&status=eq.active&limit=20'):Promise.resolve([])
   ]);
   const now=Date.now();
   const paidClub=clubSubscriptions.some(s=>s.status==='active'&&
@@ -52,8 +52,6 @@ async function live(req,res){
   }
   if(action==='welcome_replay'){
    if(!admins.length&&!paidClub){
-    const trials=student?await db('noya_club_trials?select=starts_at,ends_at&student_id=eq.'+student+'&limit=20'):[];
-    if(!trials.some(trial=>Date.parse(trial.starts_at)<=now&&Date.parse(trial.ends_at)>now))
      throw fail(403,'Видео доступно участникам NOYA CLUB.');
    }
    if(!admins.length&&await welcome.pending(user.id))throw fail(403,'Сначала досмотри приветственное видео.');

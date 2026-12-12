@@ -7,9 +7,9 @@ const AUTH=read('api/telegram-auth.js');
 const TOKEN=read('api/stream-token.js');
 const CLUB=read('club.html');
 for(const [file,source] of [['api/club-lessons.js',read('api/club-lessons.js')],['api/club-diagnostic.js',read('api/club-diagnostic.js')],['api/club-progress.js',read('api/club-progress.js')],['api/club-video-token.js',read('api/club-video-token.js')]]){
- test('trial club entitlement enforced server-side in '+file,()=>{
-  assert.match(source,/noya_club_trials/);
-  assert.match(source,/trialActive|activeTrial/);
+ test('verified club entitlement enforced server-side in '+file,()=>{
+  assert.doesNotMatch(source,/noya_club_trials/);
+  assert.match(source,/noya_verified_club_subscriptions/);
  });
 }
 test('paid club enables full course and video tokens, trial not treated as paid',()=>{
@@ -17,20 +17,9 @@ test('paid club enables full course and video tokens, trial not treated as paid'
  assert.match(TOKEN,/if\(!admins\.length&&!ownsCourse\)\{\s*if\(!paidClub\)throw fail\(403,'Course access required'\);\s*if\(await welcome\.pending\(user\.id\)\)/);
  assert.doesNotMatch(AUTH,/noya_club_trials/);
 });
-test('trial redemptions use signed Telegram, server-side RPC and restricted admins',()=>{
- assert.match(TRIAL,/verifyTelegram\(raw/);
- assert.match(TRIAL,/noya_club_redeem_trial/);
- assert.match(TRIAL,/Administrator only/);
- assert.match(TRIAL,/crypto\.randomBytes\(24\)/);
- assert.match(TRIAL,/trialActive:trialActive&&!paidActive/);
-});
-test('campaign links activate a trial before paid checkout, and lock course UI',()=>{
- assert.match(CLUB,/new URLSearchParams\(location\.search\)\.get\('trial'\)/);
- assert.match(CLUB,/initDataUnsafe\?\.start_param/);
- assert.match(CLUB,/action:'redeem',initData,code/);
- assert.match(CLUB,/if\(t\.trialActive\)\{lockTrialCourse\(\);hide\(\);return;\}/);
- assert.match(CLUB,/a\[href="\.\/index\.html"\]/);
- assert.match(CLUB,/makeNoyaTrialCampaign/);
+test('unpaid campaigns disabled',()=>{
+ assert.doesNotMatch(TRIAL,/noya_club_redeem_trial|randomBytes/);
+ assert.doesNotMatch(CLUB,/makeNoyaTrialCampaign/);
 });
 function signInit(){
  const env=process.env.NOYA_TELEGRAM_BOT_TOKEN;
@@ -81,7 +70,7 @@ test('verified administrator can preview NOYA without a paid club subscription',
   assert.equal(res.body.adminPreview,true);
   assert.equal(res.body.paidActive,false);
   assert.equal(res.body.courseEnabled,false);
-  assert.deepEqual(seen.sort(),['admins','club_subscriptions','noya_club_trials','students'].sort());
+  assert.deepEqual(seen.sort(),['admins','noya_verified_club_subscriptions','students'].sort());
  }finally{
   global.fetch=previousFetch;
   for(const k of ['NEXT_PUBLIC_SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','NOYA_TELEGRAM_BOT_TOKEN'])

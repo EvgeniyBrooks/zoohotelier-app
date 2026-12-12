@@ -12,7 +12,7 @@ async function withAi(run,courseData={}){
  global.fetch=async(url,options={})=>{
   let data=[];
   if(url.includes('/students?'))data=[{id:'11111111-1111-4111-8111-111111111111'}];
-  if(url.includes('/club_subscriptions?'))data=[{status:'active',start_date:null,end_date:null}];
+  if(url.includes('/noya_verified_club_subscriptions?'))data=[{status:'active',start_date:null,end_date:null}];
   if(url.includes('/club_dogs?'))data=[{id:'22222222-2222-4222-8222-222222222222',name:'Тест'}];
   if(url.includes('/noya_practice_feedback?'))data=[{lesson_id:'lesson',outcome:'partial',note:null}];
   if(url.includes('/rpc/noya_ai_reserve_request'))data=true;
@@ -94,7 +94,7 @@ test('administrators can edit published lessons without changing access, while n
   const target=new URL(url);
   if(target.pathname.endsWith('/students'))return Response.json([{id}]);
   if(target.pathname.endsWith('/admins'))return Response.json(admin?[{id}]:[]);
-  if(target.pathname.endsWith('/club_subscriptions'))return Response.json([]);
+  if(target.pathname.endsWith('/noya_verified_club_subscriptions'))return Response.json([]);
   assert.ok(target.pathname.endsWith('/club_lessons'));
   if(!options.method)return Response.json([{is_published:true}]);
   const body=JSON.parse(options.body);

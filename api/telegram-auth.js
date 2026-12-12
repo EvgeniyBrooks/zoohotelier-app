@@ -236,7 +236,7 @@ module.exports = async function handler(req, res) {
     // The 48-hour trial does NOT grant course access. Separate course enrollments
     // remain intact for existing users.
     const clubResponse = await fetch(
-      process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/club_subscriptions" +
+      process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/noya_verified_club_subscriptions" +
       "?select=status,start_date,end_date&student_id=eq." + encodeURIComponent(student.id) +
       "&status=eq.active&limit=20",
       {headers:{apikey:process.env.SUPABASE_SERVICE_ROLE_KEY,

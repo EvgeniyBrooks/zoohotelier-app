@@ -79,14 +79,12 @@ export default async function handler(req,res){
     if(!students.length)throw error(403,'Для участия нужно вступить в клуб');
     const me=students[0].id,action=String(req.body?.action||'list');
     const now=Date.now();
-    const [admins,subs,trials]=await Promise.all([
+    const [admins,subs]=await Promise.all([
       db('admins?select=id&telegram_id=eq.'+encodeURIComponent(user.id)+'&limit=1'),
-      db('club_subscriptions?select=status,start_date,end_date&student_id=eq.'+me+'&status=eq.active&limit=30'),
-      db('noya_club_trials?select=starts_at,ends_at&student_id=eq.'+me+'&limit=20')
+      db('noya_verified_club_subscriptions?select=status,start_date,end_date&student_id=eq.'+me+'&status=eq.active&limit=30'),
     ]);
     const subscribed=subs.some(r=>(!r.start_date||Number.isFinite(Date.parse(r.start_date))&&Date.parse(r.start_date)<=now)&&(!r.end_date||Number.isFinite(Date.parse(r.end_date))&&Date.parse(r.end_date)>now));
-    const trial=trials.some(r=>Date.parse(r.starts_at)<=now&&Date.parse(r.ends_at)>now);
-    if(!admins.length&&!subscribed&&!trial)throw error(403,'Профили участников доступны при активной подписке NOYA CLUB');
+    if(!admins.length&&!subscribed)throw error(403,'Профили участников доступны при активной подписке NOYA CLUB');
     const base='noya_member_profiles?select=student_id,display_name,about,avatar_url,public_enabled,messages_enabled,contact_username,city,profession,dog_name,dog_info,dog_goals,help_with,looking_for,hobbies,instagram,telegram_channel';
     if(action==='profile'){
       const [profile]=await db(base+'&student_id=eq.'+me+'&limit=1');
@@ -122,21 +120,19 @@ export default async function handler(req,res){
       return res.status(200).json({ok:true,favorite:req.body.favorite});
     }
     if(action!=='list')throw error(400,'Неизвестное действие');
-    const [profiles,mine,scores,likes,counts,activeSubscriptions,activeTrials,payments,attributions]=await Promise.all([
+    const [profiles,mine,scores,likes,counts,activeSubscriptions,payments,attributions]=await Promise.all([
       db(base+'&public_enabled=eq.true&order=updated_at.desc&limit=500'),
       db(base+'&student_id=eq.'+me+'&limit=1'),
       db('noya_member_scores_v?select=student_id,lessons,practices,streams&limit=2000'),
       db('noya_member_favorites?select=favorite_student_id&student_id=eq.'+me+'&limit=1000'),
       db('noya_member_count_v?select=count&limit=1'),
-      db('club_subscriptions?select=student_id,start_date,end_date&status=eq.active&limit=10000'),
-      db('noya_club_trials?select=student_id,starts_at,ends_at&limit=10000'),
+      db('noya_verified_club_subscriptions?select=student_id,start_date,end_date&status=eq.active&limit=10000'),
       allRows('noya_confirmed_club_payments_v?select=student_id,product_id,paid_at&order=paid_at.asc,id.asc'),
       now<ranking.LAUNCH?[]:allRows('noya_referral_attributions?select=inviter_student_id,referred_student_id,created_at&order=referred_student_id.asc')
     ]);
     // A public profile is discoverable only while its owner has active club access.
     const activeIds=new Set([
       ...activeSubscriptions.filter(r=>(!r.start_date||Date.parse(r.start_date)<=now)&&(!r.end_date||Date.parse(r.end_date)>now)).map(r=>r.student_id),
-      ...activeTrials.filter(r=>Date.parse(r.starts_at)<=now&&Date.parse(r.ends_at)>now).map(r=>r.student_id)
     ]);
     const visibleProfiles=profiles.filter(p=>activeIds.has(p.student_id));
     const scoreById=new Map(scores.map(s=>[s.student_id,s]));

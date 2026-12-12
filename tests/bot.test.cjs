@@ -169,3 +169,17 @@ test('individual permanent pass admits only its owner to community, never to cha
   }
  }
 });
+
+test('comments require confirmed NOYA payment for requests and direct messages in the discussion',async()=>{
+ for(const paid of [false,true]){
+  const f=fixture({subscriptions:[{prodamus_subscription_id:'profile'}],payments:paid?[{id:'receipt'}]:[]});
+  const chat={id:-1005973812390,type:'supergroup'},from={id:42};
+  await f.request({update_id:1,chat_join_request:{chat,from}});
+  await f.request({update_id:2,message:{message_id:13,chat,from,text:'comment'}});
+  const called=method=>f.calls.some(c=>c.url.endsWith('/'+method));
+  assert.equal(called('approveChatJoinRequest'),paid);
+  assert.equal(called('declineChatJoinRequest'),!paid);
+  assert.equal(called('deleteMessage'),!paid);
+  assert.equal(f.calls.some(c=>c.url.includes('noya_group_members?')&&c.body.chat_id===String(chat.id)),paid);
+ }
+});

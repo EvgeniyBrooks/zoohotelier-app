@@ -38,7 +38,7 @@ async function account(options={}){
     if(options.fetchResponse)return options.fetchResponse(parsed,request);
     let data;
     if(table==='students')data=options.students===undefined?[{id:studentId}]:options.students;
-    else if(table==='club_subscriptions')data=options.rows||[];
+    else if(table==='noya_verified_club_subscriptions')data=options.rows||[];
     else throw new Error('Account must not access '+table);
     return {ok:true,status:200,json:async()=>data};
   };
@@ -266,7 +266,7 @@ test('leap-year February uses February 29 at the original UTC time',async()=>{
 });
 
 test('database failures remain errors instead of becoming a no-subscription account',async()=>{
-  for(const table of ['students','club_subscriptions']){
+  for(const table of ['students','noya_verified_club_subscriptions']){
     const {res}=await account({fetchResponse:async url=>{
       if(url.pathname.endsWith('/'+table))return {ok:false,status:503,json:async()=>({code:'XX000',message:'private backend diagnostic'})};
       return {ok:true,status:200,json:async()=>[{id:studentId}]};
@@ -277,7 +277,7 @@ test('database failures remain errors instead of becoming a no-subscription acco
 });
 
 test('a malformed successful database response is not reported as an empty account',async()=>{
-  for(const table of ['students','club_subscriptions']){
+  for(const table of ['students','noya_verified_club_subscriptions']){
     const {res}=await account({fetchResponse:async url=>({ok:true,status:200,json:async()=>url.pathname.endsWith('/'+table)?null:[{id:studentId}]})});
     assert.equal(res.statusCode,502);
     assert.deepEqual(res.body,{error:'Database operation failed'});
@@ -304,11 +304,11 @@ test('the account query flag cannot bypass subscription checks for POST or DELET
   for(const method of ['POST','DELETE']){
     const {res,calls}=await account({method,fetchResponse:async url=>{
       const table=url.pathname.split('/').pop();
-      assert.ok(['students','club_subscriptions','admins'].includes(table));
+      assert.ok(['students','noya_verified_club_subscriptions','admins'].includes(table));
       return {ok:true,status:200,json:async()=>table==='students'?[{id:studentId}]:[]};
     }});
     assert.equal(res.statusCode,403);
-    assert.deepEqual(res.body,{error:'Active club subscription or valid trial required'});
+    assert.deepEqual(res.body,{error:'Active club subscription required'});
     assert.equal(calls.length,3);
   }
 });
@@ -320,7 +320,7 @@ test('DELETE still scopes ownership and deletion to the authenticated student wi
       const table=url.pathname.split('/').pop();
       let data;
       if(table==='students')data=[{id:studentId}];
-      else if(table==='club_subscriptions')data=[subscription(null,null)];
+      else if(table==='noya_verified_club_subscriptions')data=[subscription(null,null)];
       else if(table==='admins')data=[];
       else if(table==='club_dogs'){
         assert.equal(url.searchParams.get('student_id'),'eq.'+studentId);

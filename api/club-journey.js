@@ -51,20 +51,18 @@ async function session(raw) {
   return {telegramId,studentId:null,admin:admins.length>0,coach:true,clubAccess:false,courseAccess:false,courseId:null};
  }
  const studentId=students[0].id,now=Date.now();
- const [admins,staff,subs,trials,enrollments,courses]=await Promise.all([
+ const [admins,staff,subs,enrollments,courses]=await Promise.all([
   db('admins?select=id&telegram_id=eq.'+encodeURIComponent(telegramId)+'&limit=1'),
   db('noya_review_staff?select=role,enabled&telegram_id=eq.'+encodeURIComponent(telegramId)+'&enabled=eq.true&limit=10'),
-  db('club_subscriptions?select=start_date,end_date&student_id=eq.'+studentId+'&status=eq.active&limit=50'),
-  db('noya_club_trials?select=starts_at,ends_at&student_id=eq.'+studentId+'&limit=10'),
+  db('noya_verified_club_subscriptions?select=start_date,end_date&student_id=eq.'+studentId+'&status=eq.active&limit=50'),
   db('enrollments?select=course_id,access_start_date,access_end_date&student_id=eq.'+studentId+'&status=eq.active&limit=50'),
   db('courses?select=id&title=eq.'+encodeURIComponent('Управление вниманием')+'&limit=1')
  ]);
  const admin=admins.length>0,coach=admin||staff.some(x=>x.enabled===true);
  const paidClub=subs.some(x=>period(x,now));
- const trial=trials.some(x=>Date.parse(x.starts_at)<=now&&Date.parse(x.ends_at)>now);
  const courseId=courses[0]?.id||null;
  const paidCourse=courseId&&enrollments.some(x=>x.course_id===courseId&&period({start_date:x.access_start_date,end_date:x.access_end_date},now));
- return {telegramId,studentId,admin,coach,clubAccess:!!(admin||paidClub||trial),courseAccess:!!(admin||paidClub||paidCourse),courseId};
+ return {telegramId,studentId,admin,coach,clubAccess:!!(admin||paidClub),courseAccess:!!(admin||paidClub||paidCourse),courseId};
 }
 async function ownedDog(ctx,dogId) {
  if(typeof dogId!=='string'||!uuid.test(dogId))throw fail(400,'Выбери собаку');

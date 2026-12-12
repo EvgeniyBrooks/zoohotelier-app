@@ -10,7 +10,7 @@ async function call({signed=true,subscribed=true,published=true}={}){
   if(url.startsWith('https://api.cloudflare.com/')){cloudflareCalls++;return {ok:true,json:async()=>({success:true,result:{token:'mock-signed-token'}})}}
   let data=[];
   if(url.includes('/students?'))data=[{id:'22222222-2222-4222-8222-222222222222'}];
-  if(url.includes('/club_subscriptions?'))data=subscribed?[{status:'active',start_date:null,end_date:null}]:[];
+  if(url.includes('/noya_verified_club_subscriptions?'))data=subscribed?[{status:'active',start_date:null,end_date:null}]:[];
   if(url.includes('/club_lessons?'))data=published?[{id:lessonId,is_published:true,cloudflare_video_id:'a'.repeat(32)}]:[];
   return {ok:true,json:async()=>data};
  };

@@ -532,19 +532,7 @@ async function setupNoyaBilling(){
   }
   hide();
  };
- const lockTrialCourse=()=>{
-  document.querySelectorAll('a[href="./index.html"]').forEach(anchor=>{
-   anchor.removeAttribute('href');anchor.setAttribute('aria-disabled','true');
-   anchor.style.opacity='.5';anchor.style.cursor='not-allowed';
-   anchor.addEventListener('click',event=>{event.preventDefault();alert('Курс «Управление вниманием» откроется после оплаты 2 900 ₽.');});
-  });
-  const course=document.querySelector('#home .section h3');
-  if(course&&course.textContent.includes('УПРАВЛЕНИЕ ВНИМАНИЕМ'))course.textContent='🔒 УПРАВЛЕНИЕ ВНИМАНИЕМ';
- };
  const startParam=window.Telegram?.WebApp?.initDataUnsafe?.start_param||new URLSearchParams(location.search).get('tgWebAppStartParam')||'';
- const queryTrial=new URLSearchParams(location.search).get('trial');
- const code=typeof queryTrial==='string'&&/^[A-Za-z0-9_-]{12,70}$/.test(queryTrial)?queryTrial:
-  /^trial_[A-Za-z0-9_-]{12,70}$/.test(startParam)?startParam.slice(6):null;
  const queryReferral=new URLSearchParams(location.search).get('ref');
  const referralStart=startParam||new URLSearchParams(location.search).get('tgWebAppStartParam')||'';
  const referralCode=/^[a-f0-9]{24}$/.test(queryReferral||'')?queryReferral:
@@ -570,17 +558,6 @@ async function setupNoyaBilling(){
    if(!trialStatus.ok)throw Error('Не удалось проверить доступ');
    const t=await trialStatus.json();
    if(t.welcomeRequired){await window.openNoyaWelcome(initData,billingFetch);return;}
-   if(code){
-    const redeem=await billingFetch('/api/club-trial',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'redeem',initData,code}),cache:'no-store'});
-    if(redeem.ok){const granted=await redeem.json();history.replaceState(null,'',location.pathname+location.hash);if(granted.freeAccess){showFreeAccess();return;}lockTrialCourse();hide();return;}
-    const reason=await redeem.json().catch(()=>({}));
-    if(reason.reason==='already_redeemed'){
-     const check=await billingFetch('/api/club-trial',{headers:{'x-telegram-init-data':initData},cache:'no-store'});
-     const state=await check.json().catch(()=>({}));
-     if(state.trialActive){lockTrialCourse();hide();return;}
-    }
-    // Invalid or expired promotions never unlock the club.
-   }
    {
     // Owner/admin gets a permanent preview of the club without a fake payment.
     // Paid-course permissions and gift accrual remain enforced independently.
@@ -614,14 +591,13 @@ async function setupNoyaBilling(){
     }
     if(t.freeAccess){showFreeAccess();return;}
     if(t.paidActive){hide();return;}
-    if(t.trialActive){lockTrialCourse();hide();return;}
    }
    const status=await billingFetch('/api/club-checkout?status=1',{
     headers:{'x-telegram-init-data':initData},cache:'no-store'
    });
    if(!status.ok)throw Error('Не удалось проверить оплату');
    const config=await status.json();
-   if(!config.enabled||config.closed){hide();return;}
+   if(!config.enabled||config.closed){wait.hidden=true;paymentButton.hidden=true;state.textContent='Набор закрыт';return;}
    const account=await billingFetch('/api/club-diagnostic?account=1',{
     headers:{'x-telegram-init-data':initData},cache:'no-store'
    });
@@ -646,59 +622,6 @@ async function setupNoyaBilling(){
  await begin();
 }
 setupNoyaBilling();
-
-async function makeNoyaTrialCampaign(){
- const initData=window.Telegram?.WebApp?.initData;
- if(!initData)return alert('Открой админку через Telegram.');
- const name=prompt('Название акции на 48 часов','Instagram — пробные 2 дня');
- if(!name)return;
- try{
-  const response=await fetch('/api/club-trial',{
-   method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({action:'create',initData,title:name}),cache:'no-store'});
-  const data=await response.json();
-  if(!response.ok)throw Error(data.error||'Не удалось создать акцию');
-  const link='https://t.me/NoyaClubBrooksBot?startapp=trial_'+encodeURIComponent(data.code);
-  let result=document.getElementById('noya-trial-result');
-  if(!result){
-   result=document.createElement('div');
-   result.id='noya-trial-result';
-   result.style.cssText='margin:12px 0;padding:16px;border:1px solid #555;border-radius:14px';
-   document.getElementById('admin').prepend(result);
-  }
-  const title=document.createElement('p');
-  title.textContent='Акция «'+name+'» создана. Отправь друзьям эту ссылку.';
-  const input=document.createElement('input');
-  input.type='text';input.readOnly=true;input.value=link;
-  input.setAttribute('aria-label','Пригласительная ссылка на 2 дня');
-  input.style.cssText='display:block;width:100%;box-sizing:border-box;margin:12px 0;padding:12px;font-size:16px';
-  input.addEventListener('click',()=>input.select());
-  const copy=document.createElement('button');
-  copy.type='button';copy.textContent='Скопировать ссылку';
-  const status=document.createElement('p');
-  status.setAttribute('role','status');
-  status.textContent='Доступ действует 48 часов после активации.';
-  copy.addEventListener('click',async()=>{
-   try{
-    await navigator.clipboard.writeText(link);
-    status.textContent='Ссылка скопирована. Отправь её друзьям.';
-   }catch{
-    input.focus();input.select();input.setSelectionRange(0,input.value.length);
-    status.textContent='Зажми выделенную ссылку и выбери «Скопировать».';
-   }
-  });
-  result.replaceChildren(title,input,copy,status);
- }catch(e){alert(e.message||'Не удалось создать акцию')}
-}
-const noyaAdminNav=document.getElementById('admin-nav');
-if(noyaAdminNav){
- const trialButton=document.createElement('button');
- trialButton.type='button';trialButton.textContent='Создать акцию на 2 дня';
- trialButton.style.cssText='padding:13px 16px;border-radius:14px;background:#f5fa45;color:#111;font-weight:800;margin:12px 0';
- trialButton.addEventListener('click',makeNoyaTrialCampaign);
- const adminScreen=document.getElementById('admin');
- if(adminScreen)adminScreen.prepend(trialButton);
-}
 
 async function loadClubProfile(){
  const initData=window.Telegram?.WebApp?.initData;
