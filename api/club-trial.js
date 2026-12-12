@@ -3,6 +3,7 @@
 // Campaign creation requires a verified administrator; redemptions require Telegram identity.
 const crypto=require('node:crypto');
 const {verifyTelegram}=require('../lib/noya-prodamus');
+const welcome=require('../lib/noya-welcome.cjs');
 const base=process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
 const reply=(res,status,data)=>{res.setHeader('Cache-Control','private,no-store');return res.status(status).json(data)};
@@ -38,7 +39,8 @@ module.exports=async(req,res)=>{
    const trialActive=trials.some(t=>Date.parse(t.starts_at)<=now&&Date.parse(t.ends_at)>now);
    const paidActive=subs.some(t=>t.status==='active'&&(!t.start_date||Date.parse(t.start_date)<=now)&&(!t.end_date||Date.parse(t.end_date)>now));
    const freeAccess=subs.some(t=>t.gift_campaign_id&&t.status==='active'&&(!t.start_date||Date.parse(t.start_date)<=now)&&(!t.end_date||Date.parse(t.end_date)>now));
-   return reply(res,200,{ok:true,adminPreview,trialActive:trialActive&&!paidActive,paidActive,freeAccess,trialEndsAt:trialActive&&!paidActive?trials[0].ends_at:null,courseEnabled:paidActive});
+   const welcomeRequired=paidActive&&!adminPreview&&await welcome.pending(user.id);
+   return reply(res,200,{ok:true,adminPreview,trialActive:trialActive&&!paidActive,paidActive,freeAccess,welcomeRequired,trialEndsAt:trialActive&&!paidActive?trials[0].ends_at:null,courseEnabled:paidActive&&!welcomeRequired});
   }
   if(req.body?.action==='redeem'){
    const code=req.body?.code;

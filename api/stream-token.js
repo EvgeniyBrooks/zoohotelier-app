@@ -1,6 +1,7 @@
 
 import crypto from 'node:crypto';
 import courseDrip from '../lib/course-drip.cjs';
+import welcome from '../lib/noya-welcome.cjs';
 const videoFolders={
  podcast:[{id:'evgeniy-antoine-nadzharyan',title:'Евгений и Антуан Наджарян',cover_url:'/assets/noya-podcast-antoine.jpg',videoId:'19f836f4dd2121f66c1ba4279ef123f1'}],
  puppy:[{id:'choosing-a-puppy',title:'Урок 1. Как выбрать щенка при первой встрече',cover_url:'/assets/noya-puppy-choice.webp',videoId:'8c6b911c5b8b415c3d97f33b25a3e914'}],
@@ -52,6 +53,8 @@ async function live(req,res){
   const folderAction=/^(podcast|training|puppy)_(list|watch|mark_watched)$/.exec(action);
   if(folderAction){
    if(!admins.length&&!paidClub)throw fail(403,'Видео доступно при активной подписке NOYA CLUB');
+   if(!admins.length&&await welcome.pending(user.id))
+    throw fail(403,'Сначала досмотри приветственное видео.');
    const [,folder,operation]=folderAction;
    const videos=videoFolders[folder];
    const views=await db('noya_video_views?select=video_id&student_id=eq.'+student+'&folder=eq.'+progressFolder(folder)+'&limit=1000');
@@ -83,7 +86,11 @@ async function live(req,res){
   ]);
   if(!courses.length)throw fail(503,'Course unavailable');
   const courseId=courses[0].id;
-  if(!admins.length&&!paidClub&&!enrollments.some(e=>e.course_id===courseId&&(!e.access_start_date||Date.parse(e.access_start_date)<=now)&&(!e.access_end_date||Date.parse(e.access_end_date)>now)))throw fail(403,'Course access required');
+  const ownsCourse=enrollments.some(e=>e.course_id===courseId&&(!e.access_start_date||Date.parse(e.access_start_date)<=now)&&(!e.access_end_date||Date.parse(e.access_end_date)>now));
+  if(!admins.length&&!ownsCourse){
+   if(!paidClub)throw fail(403,'Course access required');
+   if(await welcome.pending(user.id))throw fail(403,'Сначала досмотри приветственное видео.');
+  }
   // Signed video tokens and completions use the same server-side gate.
   let scheduled=null;
   async function gate(){

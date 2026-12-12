@@ -12,6 +12,13 @@ html.noya-payment-checking body>main{visibility:hidden!important;pointer-events:
 #noya-payment-redirect .noya-waiting[hidden],#noya-payment-redirect button[hidden]{display:none!important}
 #noya-payment-redirect .noya-waiting{display:block;width:29px;height:29px;border:3px solid #454b28;border-top-color:#f5fa45;border-radius:100%;animation:noya-rotate .7s linear infinite}
 #noya-payment-redirect button{border:0;border-radius:12px;padding:13px 20px;background:#f5fa45;color:#111;font-weight:800}
+#noya-welcome{position:fixed;z-index:10000;inset:0;overflow:auto;display:grid;place-items:center;background:#050505;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+#noya-welcome[hidden]{display:none}
+#noya-welcome>div{width:min(100%,590px)}
+#noya-welcome iframe{display:block;border:0;width:100%;aspect-ratio:16/9;background:#171717;border-radius:14px}
+#noya-welcome p{margin:16px 0}
+#noya-welcome button:disabled{opacity:.45;cursor:default}
+#noya-welcome button[hidden]{display:none}
 @keyframes noya-rotate{to{transform:rotate(360deg)}}
 </style><script>document.documentElement.classList.add('noya-payment-checking');</script><style>
 /* Material folders — dark photo-cover cards with a raised folder tab */
@@ -181,7 +188,16 @@ body.noya-guided-home #noya-next-route{display:none!important}
  <a id="noya-telegram-open" class="button" href="https://t.me/NoyaClubBrooksBot?startapp" hidden>Открыть в Telegram</a>
  <button type="button" id="noya-payment-open" hidden>Открыть оплату в браузере</button>
  <button type="button" id="noya-payment-retry" hidden>Попробовать ещё раз</button>
-</div><main><div id="noya-account-slot"></div>
+</div>
+<section id="noya-welcome" aria-labelledby="noya-welcome-title" hidden>
+ <div>
+  <h1 id="noya-welcome-title" tabindex="-1">Добро пожаловать в NOYA CLUB</h1>
+  <iframe title="Приветствие NOYA CLUB" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+  <p role="status"></p>
+  <button type="button" class="button secondary" data-retry hidden>Попробовать ещё раз</button>
+  <button type="button" class="button" data-enter disabled>Войти в клуб</button>
+ </div>
+</section><main><div id="noya-account-slot"></div>
 
 <section id="home" class="screen" aria-label="Главная NOYA CLUB"><section class="card" aria-labelledby="noya-next-title" id="noya-next-route" hidden>
  <div class="noya-next-heading"><h2 id="noya-next-title">Твой маршрут</h2><button type="button" class="noya-icon-button" id="noya-route-open" aria-label="Открыть маршрут">↗</button></div>
@@ -393,7 +409,7 @@ body.noya-guided-home #noya-next-route{display:none!important}
 <button class="nav" data-screen="members"><span class="ico"><svg viewBox="0 0 26 26" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M16 4a3 3 0 0 1 0 6m3 5a6 6 0 0 1 3 5"/></svg></span><span>Участники</span></button>
 <button class="nav" data-screen="library"><span class="ico"><svg viewBox="0 0 26 26" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="4" height="17" rx="1"/><rect x="9" y="4" width="4" height="17" rx="1"/><path d="m16 4 4-1 4 17-4 1Z"/></svg></span><span>Библиотека</span></button>
 <button class="nav" data-screen="bonuses"><span class="ico"><svg viewBox="0 0 26 26" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/></svg></span><span>Бонусы</span></button>
-</nav><script src="./assets/noya-navigation.js?v=1"></script><script src="./assets/noya-video-actions.js?v=3"></script><script>
+</nav><script src="./assets/noya-navigation.js?v=1"></script><script src="./assets/noya-video-actions.js?v=3"></script><script src="./assets/noya-welcome.js?v=1"></script><script>
 let clubLessonCache=[];let dogProgress=new Map();let clubDogs=[];let clubDiagnostics=[];let routeProgress=new Map();
 const screens=[...document.querySelectorAll('.screen')],nav=[...document.querySelectorAll('.nav')];
 const screenTrail=['home'];
@@ -474,6 +490,10 @@ async function setupNoyaBilling(){
      });
     }catch(error){console.warn('NOYA referral claim unavailable');}
    }
+   const trialStatus=await billingFetch('/api/club-trial',{headers:{'x-telegram-init-data':initData},cache:'no-store'});
+   if(!trialStatus.ok)throw Error('Не удалось проверить доступ');
+   const t=await trialStatus.json();
+   if(t.welcomeRequired){await window.openNoyaWelcome(initData,billingFetch);return;}
    if(code){
     const redeem=await billingFetch('/api/club-trial',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'redeem',initData,code}),cache:'no-store'});
     if(redeem.ok){const granted=await redeem.json();history.replaceState(null,'',location.pathname+location.hash);if(granted.freeAccess){showFreeAccess();return;}lockTrialCourse();hide();return;}
@@ -485,9 +505,7 @@ async function setupNoyaBilling(){
     }
     // Invalid or expired promotions never unlock the club.
    }
-   const trialStatus=await billingFetch('/api/club-trial',{headers:{'x-telegram-init-data':initData},cache:'no-store'});
-   if(trialStatus.ok){
-    const t=await trialStatus.json();
+   {
     // Owner/admin gets a permanent preview of the club without a fake payment.
     // Paid-course permissions and gift accrual remain enforced independently.
     if(t.adminPreview===true){

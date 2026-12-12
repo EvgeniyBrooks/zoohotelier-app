@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import courseDrip from '../lib/course-drip.cjs';
+import welcome from '../lib/noya-welcome.cjs';
 const types=new Set(['course','live','club']);
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8a-f][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const fail=(status,message)=>Object.assign(new Error(message),{status});
@@ -87,8 +88,9 @@ export default async function handler(req,res){
   const trial=trials.some(t=>Date.parse(t.starts_at)<=now&&Date.parse(t.ends_at)>now);
   const courseId=courses[0]?.id;
   const coursePaid=Boolean(courseId)&&enrollments.some(e=>e.course_id===courseId&&activePeriod({start_date:e.access_start_date,end_date:e.access_end_date},now));
-  const canCourse=!!courseId&&(admin||clubPaid||coursePaid);
-  const canLive=canCourse,canClub=admin||clubPaid||trial;
+  const welcomeRequired=!admin&&clubPaid&&await welcome.pending(who);
+  const canCourse=!!courseId&&(admin||coursePaid||(clubPaid&&!welcomeRequired));
+  const canLive=canCourse,canClub=admin||(!welcomeRequired&&(clubPaid||trial));
   const allowed={course:canCourse,live:canLive,club:canClub};
   const action=req.body?.action||'list';
   if(action==='download'){

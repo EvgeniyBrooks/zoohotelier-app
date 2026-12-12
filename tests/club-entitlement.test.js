@@ -14,7 +14,7 @@ for(const [file,source] of [['api/club-lessons.js',read('api/club-lessons.js')],
 }
 test('paid club enables full course and video tokens, trial not treated as paid',()=>{
  assert.match(AUTH,/paidClubAccess/);assert.match(AUTH,/Boolean\(activeEnrollment\) \|\| paidClubAccess \|\| isAdmin/);
- assert.match(TOKEN,/paidClub/);assert.match(TOKEN,/!admins\.length&&!paidClub&&!enrollments\.some/);
+ assert.match(TOKEN,/if\(!admins\.length&&!ownsCourse\)\{\s*if\(!paidClub\)throw fail\(403,'Course access required'\);\s*if\(await welcome\.pending\(user\.id\)\)/);
  assert.doesNotMatch(AUTH,/noya_club_trials/);
  assert.doesNotMatch(TOKEN,/noya_club_trials/);
 });

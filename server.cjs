@@ -35,7 +35,7 @@ const REWRITES = Object.freeze({
 const ENDPOINTS = new Set([
   'admin-cohorts','club-diagnostic','club-lessons','club-members',
   'club-progress','club-shop','club-trial','club-video-token',
-  'care-playback','member-materials','stream-token','telegram-auth','club-journey','telegram-bot'
+  'care-playback','member-materials','stream-token','telegram-auth','club-journey','telegram-bot','club-welcome'
 ]);
 
 const MIME = Object.freeze({
@@ -56,6 +56,8 @@ const MIME = Object.freeze({
 });
 
 const loaded = new Map();
+const WELCOME_PROTECTED = new Set(['club-lessons','club-video-token','club-progress','club-members','club-journey','club-shop']);
+const welcome=require('./lib/noya-welcome.cjs');
 async function handlerFor(name) {
   if(!ENDPOINTS.has(name))return null;
   if(!loaded.has(name)){
@@ -148,6 +150,16 @@ async function serveApi(req,res,pathname,url) {
   req.originalUrl=req.url;
   res.setHeader('Cache-Control','private, no-store');
   if(!['GET','HEAD'].includes(req.method))await prepareBody(req);
+  const isReferralClaim=endpoint==='club-shop'&&req.body?.action==='referral_claim';
+  if(welcome.config()&&(WELCOME_PROTECTED.has(endpoint)||pathname==='/api/club-reward-pdf')&&!isReferralClaim){
+    let who;
+    try{who=welcome.identity(req);}catch(error){
+      if(error.status!==401)throw error;
+      return json(res,401,{error:'Открой NOYA CLUB через Telegram.'});
+    }
+    if(await welcome.pending(who.id))
+      return json(res,403,{code:'WELCOME_REQUIRED',error:'Сначала досмотри приветственное видео.'});
+  }
   require('./lib/noya-care-signals.cjs').observe(req,res,endpoint);
   const handler=await handlerFor(endpoint);
   await handler(req,res);

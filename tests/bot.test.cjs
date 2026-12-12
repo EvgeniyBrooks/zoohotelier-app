@@ -14,8 +14,12 @@ test('menu and support have expected destinations',()=>{
  assert.deepEqual(menu().reply_markup.inline_keyboard.map(r=>r[0].text),['Общий чат и подгруппы','Перейти в канал','Личный кабинет','Подписка','Служба заботы']);
  assert.equal(SUPPORT,'https://t.me/m/RC7qGJtgNWVi');
 });
-function fixture({admin=false,existingWebhook='',expiredAck=false,stalledAck=false,pollUpdates=[],subscriptions=[],payments=[]}={}){
+function fixture({admin=false,existingWebhook='',expiredAck=false,stalledAck=false,pollUpdates=[],subscriptions=[],payments=[],welcomeState}={}){
  const calls=[],polls=[],env={NOYA_TELEGRAM_BOT_TOKEN:'test-token',NEXT_PUBLIC_SUPABASE_URL:'https://db.example',SUPABASE_SERVICE_ROLE_KEY:'test-service'};
+ if(welcomeState){
+  env.NOYA_WELCOME_START_AT='2026-11-21T00:00:00Z';
+  env.NOYA_WELCOME_STREAM_ID='a'.repeat(32);
+ }
  const fetcher=async(url,options)=>{
   calls.push({url,body:options.body?JSON.parse(options.body):null});
   if(url.startsWith('https://api.telegram.org/')){
@@ -26,6 +30,7 @@ function fixture({admin=false,existingWebhook='',expiredAck=false,stalledAck=fal
   }
   if(url.includes('/club_subscriptions?'))return {ok:true,json:async()=>subscriptions};
   if(url.includes('/noya_confirmed_club_payments_v?'))return {ok:true,json:async()=>payments};
+  if(url.endsWith('/rpc/noya_club_welcome_status'))return {ok:true,json:async()=>[welcomeState]};
   return {ok:true,json:async()=>url.includes('/admins?')?(admin?[{id:'admin'}]:[]):url.includes('/students?')?[{id:'student-42'}]:[]};
  };
  const bot=createBot({env,fetcher,now:()=>now,schedulePoll:(fn)=>polls.push(fn)});
@@ -38,6 +43,23 @@ function fixture({admin=false,existingWebhook='',expiredAck=false,stalledAck=fal
 }
 test('webhook rejects forged request before Telegram or DB access',async()=>{
  const f=fixture();assert.equal((await f.request(f.update(),'x'.repeat(64))).code,403);assert.equal(f.calls.length,0);
+});
+test('welcome gates the bot menu, invitations and existing join links until completion',async()=>{
+ const welcomeState={completed:false};
+ const f=fixture({subscriptions:[{prodamus_subscription_id:'profile'}],payments:[{id:'payment'}],welcomeState});
+ const join={chat:{id:-1004454031969},from:{id:42}};
+ for(const [i,command] of ['menu','channel','community'].entries()){
+  assert.equal((await f.request(f.update('noya:'+command,i+1))).code,200);
+  assert.equal(f.calls.filter(c=>c.url.endsWith('/sendMessage')).at(-1).body.reply_markup.inline_keyboard[0][0].text,'Смотреть приветствие');
+ }
+ await f.request({update_id:4,chat_join_request:join});
+ assert.ok(f.calls.some(c=>c.url.endsWith('/declineChatJoinRequest')));
+ assert.ok(!f.calls.some(c=>/\/(createChatInviteLink|approveChatJoinRequest)$/.test(c.url)));
+ welcomeState.completed=true;
+ await f.request(f.update('noya:channel',5));
+ await f.request({update_id:6,chat_join_request:join});
+ assert.ok(f.calls.some(c=>c.url.endsWith('/createChatInviteLink')));
+ assert.ok(f.calls.some(c=>c.url.endsWith('/approveChatJoinRequest')));
 });
 test('status is scoped to sender, callback acknowledged, retries deduplicated',async()=>{
  const f=fixture();assert.equal((await f.request(f.update())).code,200);await f.request(f.update());
