@@ -35,7 +35,6 @@ html.noya-payment-checking body>main{visibility:hidden!important;pointer-events:
 #noya-welcome p{margin:16px 0}
 #noya-welcome button:disabled{opacity:.45;cursor:default}
 #noya-welcome button[hidden]{display:none}
-.noya-welcome-card{margin-top:18px}
 @keyframes noya-rotate{to{transform:rotate(360deg)}}
 </style><script>document.documentElement.classList.add('noya-payment-checking');</script><style>
 /* Material folders — dark photo-cover cards with a raised folder tab */
@@ -211,8 +210,7 @@ body.noya-guided-home #noya-next-route{display:none!important}
 </div>
 <section id="noya-welcome" aria-labelledby="noya-welcome-title" hidden>
  <div>
-  <h1 id="noya-welcome-title" tabindex="-1">Посмотри, с чего начать</h1>
-  <p>Рад приветствовать тебя в моём клубе. Посмотри видео, и ты поймёшь, с чего начать свой путь.</p>
+  <h1 id="noya-welcome-title" tabindex="-1">Добро пожаловать в NOYA CLUB</h1>
   <iframe title="Приветствие NOYA CLUB" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
   <p role="status"></p>
   <button type="button" class="button secondary" data-retry hidden>Попробовать ещё раз</button>
@@ -249,12 +247,6 @@ body.noya-guided-home #noya-next-route{display:none!important}
  }
 })();
 </script>
-<article class="card noya-welcome-card" aria-labelledby="noya-welcome-replay-title">
- <h2 id="noya-welcome-replay-title">Посмотри, с чего начать</h2>
- <p>Рад приветствовать тебя в моём клубе. Посмотри видео, и ты поймёшь, с чего начать свой путь.</p>
- <button type="button" class="button" id="noya-welcome-replay">Смотреть приветствие <span aria-hidden="true">▶</span></button>
- <p id="noya-welcome-replay-status" role="status" hidden></p>
-</article>
 <div class="section home-start"><div class="tiles">
 <a class="tile" href="./journey.html?tab=profile"><span class="glyph">◇</span><strong>МОЯ СОБАКА</strong><small>Карточка, цель и дневник</small></a>
 <button class="tile" type="button" data-screen="ai" style="color:inherit;text-align:left;cursor:pointer"><img class="noya-avatar-small" src="data:image/webp;base64,UklGRpwDAABXRUJQVlA4IJADAADQFgCdASpgAGAAPqVGnUkmJCMqrjgMAVAUiWcAzYr1/lLEjHeICG6Vk6LFEvBAenHl/V2ocWfqBDwDMoWJmuekeaojmzf7rr1hazhgHH0YAJp2asQbV5StpZ5EHVPa+/EqKlq8KlMl7jz57ujSc1Xav61yOWcFPFMSbzy79d1Hu/qbshWtLkJkpZ1cxx/eTnjaXXjq3s8hr+++fPgNuRjpXHiW1NiYOrSmhAYo4r6HDPn23GIvpdUUoD5/fhiCcAD++qgI3WS/9BrWmA3mKv9ELuYmvV/y2pYomGA9SuA5xCoJ8sPYILjFaSDvHdd9HunPzosEcnj4uK63pX3VqjAJlcnERnxXifcrQqdLqoVp2HcuRBs9kmBL7ckb/Dl7XMWRh+DZqkDMHVNZNi3ZcnXpMfOE9GlxcRSVFUHbV58C+1qumm8OpJjGnjUFxpjeRmX7Yvouas+lVPySLp3YomWzu9sQqacMN3OXAppxaJwHchz2IGUKoFOr5VcRHt78FXAHI8WGl60kUCQw2OEvWKF8ZGA//CKCqaY1I0Wwj3T3wLRBRLyF8m9eyKSI1rr2Mc0qWkgwObYPt0FM+eEisSy/u7FBC4emk0wI6qxhDM8ig8wFKXrF+yzEmVToToNh6OA/S6E5CP0mCSVlQruJK2N1fvCxNqe9LDOWrsY99uhFrntQlsdf8KToLzHvd386L4URDUho86CGgMaIyTfToZnvrT/tBOykAYV1m6mFXYJMhQqMTjDVbwuPds47vUns4tRrrZe7AetdRl8VOmI5Rn4qmKftepxLmz85LLoTaWIgghU8Ol+qvWv6QWNcDJPgJ2uh3Y/+TiTIISBL6dyXtkxg5EFrA8EMQsWJLQqNMxwo5Big7YO9MYcLHG9+5XLneJnK3v2dGOkNNVRoQpSgnwsMccKbIqGmCXOtR4u1w20cGsZmn62DmU1oQOXiG16t/FQLKrojakH6MRGhMm0Ms80PiP/GFq3lytuAZhfHnTwXi+PRsgLSs2Hg2V+V5RIyZSUgmGBftP+o0NEjT0LAMv5MyvkaNMLrHNvr27flmFMEuG/IFNU1R+zhoCXTx1nKzT79XI2EhPcGtnDX64SfFBzfKouAVQ6zIZwZiX68vR/1eh5M2NUu4Yk6wih7a+1D08rZ83X1rHFPDXg2g00giOU7eGh4x9WMeJnqfKKzupZiK3+uD4fhf71tj31wp6zRoAA=" alt="Ноя — собака клуба"><strong>ИИ НОЯ</strong><small>Помощник по воспитанию собак</small></button></div></div>
@@ -852,41 +844,19 @@ async function openClubLesson(id,title){
   const r=await fetch('/api/club-video-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,lessonId:id})});
   if(!r.ok)throw Error('Видео пока недоступно');
   const data=await r.json();
-  const actions=window.NOYAMaterials?.controls('club',id).element;
-  openClubVideo(data.token,title,actions);
-  if(window.NOYAMaterials)window.NOYAMaterials.touch('club',id).catch(error=>console.warn('Club history unavailable:',error.message));
- }catch(e){alert(e.message)}
-}
-function openClubVideo(token,title,actions){
   const modal=document.createElement('dialog');modal.style.cssText='width:min(95vw,600px);padding:18px;background:#151515;color:white;border:1px solid #555;border-radius:14px';
-  modal.setAttribute('aria-label',title);
   const h=document.createElement('h3');h.textContent=title;modal.append(h);
   const player=document.createElement('iframe');player.title=title;player.allow='accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture';player.allowFullscreen=true;player.referrerPolicy='no-referrer';player.style.cssText='width:100%;aspect-ratio:16/9;border:0';
-  player.src='https://customer-9y0wom20nneqpu4g.cloudflarestream.com/'+encodeURIComponent(token)+'/iframe';
+  player.src='https://customer-9y0wom20nneqpu4g.cloudflarestream.com/'+encodeURIComponent(data.token)+'/iframe';
   modal.append(player);
-  if(actions)modal.append(actions);
+  if(window.NOYAMaterials){
+   modal.append(window.NOYAMaterials.controls('club',id).element);
+   window.NOYAMaterials.touch('club',id).catch(error=>console.warn('Club history unavailable:',error.message));
+  }
   const close=document.createElement('button');close.className='button secondary noya-legacy-return';close.textContent='Закрыть';close.onclick=()=>modal.close();modal.append(close);
   modal.addEventListener('close',()=>modal.remove());document.body.append(modal);modal.showModal();
+ }catch(e){alert(e.message)}
 }
-document.getElementById('noya-welcome-replay').addEventListener('click',async(event)=>{
- const button=event.currentTarget,status=document.getElementById('noya-welcome-replay-status');
- button.disabled=true;
- status.hidden=true;
- try{
-  const initData=window.Telegram?.WebApp?.initData;
-  if(!initData)throw Error('Открой NOYA CLUB внутри Telegram.');
-  const response=await fetch('/api/stream-token',{
-   method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({initData,action:'welcome_replay'}),cache:'no-store',signal:AbortSignal.timeout(12000)
-  });
-  const data=await response.json();
-  if(!response.ok||!data.token)throw Error(data.error||'Приветствие пока недоступно.');
-  openClubVideo(data.token,'Посмотри, с чего начать');
- }catch(error){
-  status.textContent=error.name==='TimeoutError'?'Видео не загрузилось. Попробуй ещё раз.':error.message;
-  status.hidden=false;
- }finally{button.disabled=false;}
-});
 function showAiNextStep(){
  const el=document.getElementById('ai-recommendations');
  if(!el)return;

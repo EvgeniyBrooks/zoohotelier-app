@@ -38,11 +38,6 @@ function init(){
 }
 async function run(action,lessonId,opts={}){
  const old=global.fetch,visited=[];
- const previousVideo=process.env.NOYA_WELCOME_STREAM_ID,previousStart=process.env.NOYA_WELCOME_START_AT;
- if(opts.welcome){
-  process.env.NOYA_WELCOME_STREAM_ID='e'.repeat(32);
-  process.env.NOYA_WELCOME_START_AT='2026-12-12T00:00:00Z';
- }
  const completed=opts.completed||[];
  global.fetch=async(url,req={})=>{
   const u=new URL(url),resource=u.pathname.split('/').pop(),method=req.method||'GET';
@@ -58,8 +53,6 @@ async function run(action,lessonId,opts={}){
   if(resource==='courses')rows=[{id:course}];
   if(resource==='enrollments')rows=[{course_id:course,access_start_date:null,access_end_date:null}];
   if(resource==='noya_verified_club_subscriptions')rows=opts.paid?[{status:'active',start_date:null,end_date:null}]:[];
-  if(resource==='noya_club_trials'&&opts.trial)rows=[{starts_at:'2020-01-01',ends_at:'2100-01-01'}];
-  if(resource==='noya_club_welcome_status'&&opts.pending)rows=[{completed:false}];
   if(resource==='course_blocks')rows=[
    {id:pre,block_number:0,title:'Предобучение'},
    {id:core,block_number:1,title:'Быт и правила дома'}
@@ -78,29 +71,8 @@ async function run(action,lessonId,opts={}){
  try{
   await (await handler())({method:'POST',body:{action,initData:init(),lessonId,streamId:opts.streamId,completed:opts.mark,watchedSeconds:opts.watchedSeconds,durationSeconds:opts.durationSeconds}},res);
   return {code:res.statusCode,body:res.body,visited};
- }finally{
-  global.fetch=old;
-  if(previousVideo===undefined)delete process.env.NOYA_WELCOME_STREAM_ID;
-  else process.env.NOYA_WELCOME_STREAM_ID=previousVideo;
-  if(previousStart===undefined)delete process.env.NOYA_WELCOME_START_AT;
-  else process.env.NOYA_WELCOME_START_AT=previousStart;
- }
+ }finally{global.fetch=old;}
 }
-test('welcome replay signs video for verified club members without bypassing onboarding',async()=>{
- for(const options of [{paid:true}]){
-  const replay=await run('welcome_replay',null,{...options,welcome:true});
-  assert.equal(replay.code,200);
-  assert.equal(replay.body.token,'test-signed-stream-token');
- }
- for(const options of [{},{paid:true,pending:true}]){
-  const denied=await run('welcome_replay',null,{...options,welcome:true});
-  assert.equal(denied.code,403);
-  assert.ok(!denied.visited.some(request=>request.host==='api.cloudflare.com'));
- }
- assert.equal((await run('welcome_replay',null,{welcome:true,trial:true})).code,403);
- const trialOnly=await run('podcast_list',null,{welcome:true,trial:true});
- assert.equal(trialOnly.code,403);
-});
 test('direct link to day 2 returns locked and never contacts Cloudflare',async()=>{
  const v=await run('course_watch',w2,{completed:[]});
  assert.equal(v.code,423);
