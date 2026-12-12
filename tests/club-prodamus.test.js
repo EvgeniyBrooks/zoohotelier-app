@@ -118,6 +118,20 @@ async function callback(body,signOverride){
  await webhook({method:'POST',body,headers:{sign:signature}},r);
  return r;
 }
+test('signed subscription state events only affect reminders',async()=>{
+ enable();const old=global.fetch;const calls=[];
+ try{
+  global.fetch=async(url,opts)=>{calls.push({url,data:JSON.parse(opts.body)});return {ok:true};};
+  for(const action_code of ['deactivation','reactivation']){
+   const body={...success,subscription:{...success.subscription,type:'action',date:'2026-12-24 12:00',action_code}};
+   assert.equal((await callback(body)).statusCode,200);
+   assert.equal((await callback(body,'f'.repeat(64))).statusCode,403);
+   await callback({...body,demo_mode:'1'});
+  }
+  assert.deepEqual(calls.map(c=>c.data.p_inactive),[true,false]);
+  assert.ok(calls.every(c=>c.url.endsWith('/rpc/noya_notice_event')&&c.data.p_at==='2026-12-24T09:00:00.000Z'));
+ }finally{global.fetch=old;cleanup();}
+});
 test('webhook rejects tampering and mismatched source domain',async()=>{
  enable();
  let r=await callback(success,'f'.repeat(64));assert.equal(r.statusCode,403);
