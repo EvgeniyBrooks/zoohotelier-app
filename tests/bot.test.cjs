@@ -149,3 +149,23 @@ test('quick menu deep links reuse the protected community flow',async()=>{
  assert.match(f.calls.find(c=>c.url.endsWith('/sendMessage')).body.text,/оплаченной подписке/);
  assert.ok(!f.calls.some(c=>c.url.endsWith('/createChatInviteLink')));
 });
+
+test('individual permanent pass admits only its owner to community, never to channel',async()=>{
+ const pass='561dbe01-cacb-4922-89df-8cb5cba020eb';
+ for(const id of [pass,'another-pass']){
+  const f=fixture({subscriptions:[{id}]});
+  await f.request(f.update('noya:community'));
+  for(const chat of [-1005684126324,-1004454031969]){
+   await f.request({update_id:chat===-1005684126324?2:3,chat_join_request:{chat:{id:chat},from:{id:42}}});
+  }
+  for(const method of ['createChatInviteLink','approveChatJoinRequest']){
+   assert.deepEqual(f.calls.filter(c=>c.url.endsWith('/'+method)).map(c=>String(c.body.chat_id)),id===pass?['-1005684126324']:[]);
+  }
+  const checks=f.calls.filter(c=>c.url.includes('id=eq.'+pass));
+  assert.equal(checks.length,2);
+  for(const c of checks){
+   const q=new URL(c.url).searchParams;
+   for(const [key,value] of Object.entries({student_id:'eq.student-42',status:'eq.active',gift_campaign_id:'not.is.null',end_date:'is.null',price:'eq.0',start_date:'lte.'+new Date(now).toISOString()}))assert.equal(q.get(key),value);
+  }
+ }
+});
