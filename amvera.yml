@@ -7,3 +7,6 @@ meta:
 run:
   command: npm start
   containerPort: 3000
+  persistenceMount: /data
+  singleton: false
+  zeroDowntime: true

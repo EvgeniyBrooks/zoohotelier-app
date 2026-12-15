@@ -93,6 +93,7 @@ test('only the invitation media manifest is served from storage, with range supp
 test('Health endpoint does not reveal secrets or configuration',async()=>{
  const res=await fetch(origin+'/healthz');
  assert.equal(res.status,200);
+  assert.match(res.headers.get('x-noya-build'),/^[a-f0-9]{12}$/);
  assert.deepEqual(await res.json(),{ok:true,service:'noya-club'});
 });
 

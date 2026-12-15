@@ -10,6 +10,9 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 
 const ROOT = __dirname;
+// A stable, non-secret build fingerprint lets a health probe see the switch.
+const SERVER_BUILD = require('node:crypto').createHash('sha256')
+  .update(fs.readFileSync(__filename)).digest('hex').slice(0,12);
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 const MAX_JSON_BYTES = 1024 * 1024;
@@ -253,7 +256,10 @@ const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url||'/', 'http://localhost');
     const pathname=url.pathname;
-    if(pathname==='/healthz')return json(res,200,{ok:true,service:'noya-club'});
+    if(pathname==='/healthz'){
+      res.setHeader('X-Noya-Build',SERVER_BUILD);
+      return json(res,200,{ok:true,service:'noya-club'});
+    }
     if(pathname.startsWith('/api/'))return await serveApi(req,res,pathname,url);
     const view=url.searchParams.get('view');
     const joinLaunch=(pathname==='/club.html'||pathname==='/club-menu.html')&&
@@ -275,12 +281,26 @@ server.headersTimeout=35000;
 
 if(require.main===module){
   if(!Number.isInteger(PORT)||PORT<1||PORT>65535)throw new Error('Invalid PORT');
+  const shutdown = new AbortController();
+  let botStopped = Promise.resolve();
   server.listen(PORT,HOST,()=>{
     console.log('NOYA CLUB listening on '+HOST+':'+PORT);
-    require('./lib/noya-bot.cjs').bootstrap().catch(()=>console.error('NOYA member bot setup failed'));
+    if (process.env.NOYA_TELEGRAM_BOT_TOKEN) {
+      const {supervise} = require('./lib/noya-bot-owner.cjs');
+      const {createBot} = require('./lib/noya-bot.cjs');
+      botStopped = supervise({signal:shutdown.signal, createBot});
+    }
   });
   for(const signal of ['SIGTERM','SIGINT']) {
-    process.on(signal,()=>server.close(()=>process.exit(0)));
+    process.once(signal,()=>{
+      if (shutdown.signal.aborted) return;
+      shutdown.abort();
+      // Give the ingress time to stop routing requests here, then drain HTTP.
+      setTimeout(()=>server.close(async()=>{
+        await botStopped;
+        process.exit(0);
+      }),4000);
+    });
   }
 }
 
