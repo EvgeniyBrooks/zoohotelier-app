@@ -14,7 +14,9 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 const MAX_JSON_BYTES = 1024 * 1024;
 const MAX_WEBHOOK_BYTES = 120000;
+const JOIN_MEDIA = require('./lib/noya-join-media.json');
 const PUBLIC_PAGES = new Set([
+  'join.html',
   'index.html','club.html','club-demo.html','club-admin.html',
   'course-live.html','shop.html','club-terms.html','about.html',
   'community-rules.html','faq.html','policies.html','privacy.html',
@@ -51,8 +53,9 @@ const MIME = Object.freeze({
   '.gif':'image/gif',
   '.ico':'image/x-icon',
   '.woff':'font/woff',
-  '.woff2':'font/woff2'
-  ,'.ttf':'font/ttf'
+  '.woff2':'font/woff2',
+  '.ttf':'font/ttf',
+  '.mp4':'video/mp4'
 });
 
 const loaded = new Map();
@@ -171,6 +174,12 @@ function assetPath(pathname) {
   let clean;
   try{clean=decodeURIComponent(pathname);}
   catch{return null;}
+  // Only publish media named in the invitation manifest. Other persistent files stay private.
+  if(clean.startsWith('/assets/join/')){
+    const name=clean.slice('/assets/join/'.length);
+    if(!Object.hasOwn(JOIN_MEDIA,name))return null;
+    return path.join(process.env.NOYA_JOIN_MEDIA_DIR || '/data', JOIN_MEDIA[name]);
+  }
   if(clean.startsWith('/assets/')) {
     if(clean.includes('\\')||clean.includes('\0'))return null;
     const filename=path.resolve(ROOT,'.'+clean);
@@ -198,16 +207,34 @@ async function serveStatic(req,res,pathname){
     res.setHeader('Content-Type',MIME[path.extname(filename).toLowerCase()]||'text/html; charset=utf-8');
     const versioned=pathname.startsWith('/assets/')&&new URL(req.url,'http://localhost').searchParams.has('v');
     res.setHeader('Cache-Control',versioned?'public, max-age=86400':'no-cache, must-revalidate');
+    // iOS WebViews probe the first bytes before starting inline video.
+    let range;
+    if(path.extname(filename).toLowerCase()==='.mp4'){
+      res.setHeader('Accept-Ranges','bytes');
+      const match=req.method==='GET'&&/^bytes=(\d*)-(\d*)$/i.exec(req.headers.range||'');
+      if(match&&(match[1]||match[2])){
+        const start=match[1]?Number(match[1]):Math.max(0,stat.size-Number(match[2]));
+        const end=match[1]&&match[2]?Math.min(stat.size-1,Number(match[2])):stat.size-1;
+        if(start>end){
+          res.writeHead(416,{'Content-Range':'bytes */'+stat.size});
+          return res.end();
+        }
+        range={start,end};
+        res.statusCode=206;
+        res.setHeader('Content-Range',`bytes ${start}-${end}/${stat.size}`);
+      }
+    }
     const acceptsGzip=(req.headers['accept-encoding']||'').split(',').some(value=>/^\s*gzip(?:\s*;|\s*$)/i.test(value)&&!/\bq\s*=\s*0(?:\.0*)?\s*$/i.test(value));
     const compress=req.method==='GET'&&stat.size>1024&&/\.(html|js|mjs|css|svg)$/.test(filename)&&acceptsGzip;
     res.setHeader('Vary','Accept-Encoding');
-    if(compress)res.setHeader('Content-Encoding','gzip');else res.setHeader('Content-Length',stat.size);
+    if(compress)res.setHeader('Content-Encoding','gzip');else res.setHeader('Content-Length',range?range.end-range.start+1:stat.size);
     if(req.method==='HEAD'){res.end();return;}
-    const stream=fs.createReadStream(filename).on('error',err=>{
+    const stream=fs.createReadStream(filename,range).on('error',err=>{
       console.error('Static file stream error',err.code);
       if(!res.headersSent)json(res,500,{error:'Static file unavailable'});
       else res.destroy();
     });
+    res.on('close',()=>stream.destroy());
     if(compress)stream.pipe(zlib.createGzip()).on('error',()=>res.destroy()).pipe(res);else stream.pipe(res);
   }catch(err){
     if(err.code==='ENOENT'||err.code==='ENOTDIR')return json(res,404,{error:'Not found'});
@@ -224,6 +251,14 @@ const server=http.createServer(async(req,res)=>{
     const pathname=url.pathname;
     if(pathname==='/healthz')return json(res,200,{ok:true,service:'noya-club'});
     if(pathname.startsWith('/api/'))return await serveApi(req,res,pathname,url);
+    const view=url.searchParams.get('view');
+    const joinLaunch=(pathname==='/club.html'||pathname==='/club-menu.html')&&
+      (view==='join'||(!view&&url.searchParams.get('tgWebAppStartParam')==='join'));
+    if(pathname==='/join/' && (req.method==='GET'||req.method==='HEAD')){
+      res.writeHead(302,{Location:'/join'+url.search});
+      return res.end();
+    }
+    if(pathname==='/join'||joinLaunch)return await serveStatic(req,res,'/join.html');
     return await serveStatic(req,res,pathname);
   }catch(error){
     console.error('NOYA HTTP request error:',error.status||500,error.message);

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ru">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#0c0c0d">
+ <title>NOYA CLUB с Евгением Бруксом · Вступить в клуб</title>
+ <meta name="description" content="Занимайся с собакой 15 минут в день. Посмотри фрагмент курса «Управление вниманием», эфиры Евгения Брукса и отзывы участников.">
+ <meta property="og:type" content="website">
+ <meta property="og:title" content="NOYA CLUB с Евгением Бруксом">
+ <meta property="og:description" content="Чтобы собака слышала тебя, занимайся 15 минут в день. Загляни на урок и посмотри, как проходит неделя в клубе.">
+ <meta property="og:image" content="https://noya-club-joka13.msk1.amvera.tech/assets/join/intro.webp?v=1">
+ <meta property="og:image:alt" content="Евгений Брукс о том, как проходит обучение в NOYA CLUB">
+ <meta name="robots" content="noindex">
+ <link rel="icon" href="data:,">
+ <link rel="preload" href="./assets/oswald.ttf?v=20261123" as="font" type="font/ttf" crossorigin>
+ <link rel="preload" href="./assets/join/intro.webp?v=1" as="image">
+ <link rel="stylesheet" href="./assets/noya-join.css?v=5">
+ <script src="./assets/telegram-web-app.js?v=20261123" defer></script>
+ <script src="./assets/noya-join-checkout.js?v=1" defer></script>
+ <script src="./assets/noya-join.js?v=5" defer></script>
+</head>
+<body>
+<div id="noya-payment-redirect">
+ <div id="noya-join" hidden role="main" aria-labelledby="join-title" tabindex="0">
+  <header class="join-cover">
+   <div class="join-mast">
+    <div class="join-logo">
+     <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12.5 37V11H20l8.6 13.7V11h7v26h-7.2L19.5 23v14Z" fill="currentColor"/></svg>
+     <span>NOYA CLUB<small>by brooks</small></span>
+    </div>
+   </div>
+   <div class="join-about" id="join-about">
+    <video id="join-teaser" playsinline muted loop preload="none" aria-hidden="true" data-preview="./assets/join/intro.mp4?v=1" data-src="./assets/join/about.mp4?v=1" data-poster="./assets/join/intro.webp?v=1" aria-label="Евгений Брукс о NOYA CLUB"></video>
+    <button class="join-full" type="button" id="join-teaser-open" aria-controls="join-teaser">
+     <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="currentColor"/><path d="M17 14Q17 12 19 13L32 21Q34 22 32 23L19 31Q17 32 17 30Z" fill="#101011"/></svg>
+     <span><strong>Смотреть видео полностью</strong><small>Со звуком · 3:30</small></span>
+    </button>
+    <button type="button" id="join-preview-toggle" hidden aria-controls="join-teaser" aria-label="Приостановить фрагмент">
+     <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true">
+      <path class="join-stop" d="M6 5h4v14H6zM14 5h4v14h-4z"/>
+      <path class="join-resume" d="M7 4 20 12 7 20Z"/>
+     </svg>
+    </button>
+   </div>
+   <div class="join-intro">
+    <h1 id="join-title"><span>Чтобы собака</span><span>слышала <em>тебя<svg viewBox="0 0 185 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 16Q85 -2 181 7Q119 7 41 17"/></svg></em></span></h1>
+    <p>Занимайся <strong>15 минут в день</strong>.</p>
+   </div>
+  </header>
+  <div class="join-story">
+   <section class="join-inside" aria-labelledby="join-benefits">
+    <div class="join-section-line">
+     <h2 id="join-benefits">Что внутри клуба</h2>
+     <span id="join-cost">за 2 900 ₽</span>
+    </div>
+    <article class="join-feature">
+     <h3>Курс «Управление вниманием»</h3>
+     <p>Ты научишь собаку откликаться даже на шумной улице. Методику разработали Евгений Брукс и кинолог Дарья, кандидат биологических наук.</p>
+     <div class="join-preview join-lesson">
+      <video id="join-lesson" playsinline preload="none" data-src="./assets/join/lesson.mp4?v=1" data-poster="./assets/join/lesson.webp?v=2" aria-label="Фрагмент урока «Кличка = внимание»"></video>
+      <button type="button" id="join-lesson-open" aria-controls="join-lesson" aria-label="Смотреть фрагмент урока о кличке со звуком, 14 секунд">
+       <span class="join-lesson-title">Как научить<br>собаку отзываться<br><em>на кличку</em></span>
+       <span class="join-time">Фрагмент урока · 0:14</span>
+      </button>
+     </div>
+    </article>
+    <div class="join-courses">
+     <article>
+      <button class="join-thumb" type="button" data-video="./assets/join/live.mp4?v=1" data-note="Когда открыть ладонь с кормом? Евгений отвечает на вопрос участницы в эфире 14 декабря." aria-label="Смотреть 10 секунд прямого эфира Евгения Брукса" aria-haspopup="dialog">
+       <img src="./assets/join/live.webp?v=1" loading="lazy" alt="">
+       <span class="join-time">0:10</span>
+      </button>
+      <div>
+       <h3>Прямые эфиры и разборы</h3>
+       <p><strong>Каждый понедельник</strong> Евгений Брукс разбирает видео участников и отвечает на вопросы. Записи остаются в клубе.</p>
+      </div>
+     </article>
+     <article>
+      <button class="join-thumb" type="button" data-video="./assets/join/puppy.mp4?v=1" data-title="Как выбрать щенка" data-note="Фрагмент урока о том, на что обратить внимание при первой встрече со щенком." aria-label="Смотреть фрагмент урока про выбор щенка" aria-haspopup="dialog">
+       <img src="./assets/join/puppy.webp?v=1" loading="lazy" alt="">
+       <span class="join-time">0:24</span>
+      </button>
+      <div>
+       <h3>База полезных материалов</h3>
+       <p>От выбора щенка до прогулок на свободном поводке. Каждую неделю добавляем новые уроки и гайды.</p>
+      </div>
+     </article>
+     <article>
+      <button class="join-thumb join-podcast" type="button" data-video="./assets/join/podcast.mp4?v=1" data-title="Евгений и Антуан Наджарян" data-note="Собака воет, когда остаётся одна дома. Поможет ли ей знание команд?" aria-label="Смотреть фрагмент подкаста с Антуаном Наджаряном" aria-haspopup="dialog">
+       <img src="./assets/join/podcast.webp?v=1" loading="lazy" alt="">
+       <span class="join-time">0:16</span>
+      </button>
+      <div>
+       <h3>Подкасты</h3>
+       <p>Помогут ли команды, если собака воет одна дома? Послушай фрагмент разговора Евгения с Антуаном Наджаряном.</p>
+      </div>
+     </article>
+     <article>
+      <button class="join-thumb" type="button" data-video="./assets/join/focus.mp4?v=1" data-title="Взгляд Нои" data-silent data-note="Заметь, как Ноя смотрит на меня, когда садится рядом. За этот взгляд я её и поощряю. Видео без звука." aria-label="Смотреть разбор упражнения с Ноей без звука" aria-haspopup="dialog">
+       <img src="./assets/join/focus.webp?v=2" loading="lazy" alt="">
+       <span class="join-time">0:04</span>
+      </button>
+      <div>
+       <h3>Разборы от кинологов</h3>
+       <p>Личный кинолог на связи. Пришли видео занятия Евгению или Дарье, чтобы узнать, что уже получается и что стоит изменить.</p>
+      </div>
+     </article>
+    </div>
+   </section>
+   <section class="join-week" aria-labelledby="join-week-title">
+    <h2 id="join-week-title">Как проходит неделя</h2>
+    <dl>
+     <div><dt>Каждый день</dt><dd>В курсе «Управление вниманием» открывается один новый урок. Если что-то не получается, спроси Евгения или Дарью. Можно прислать видео занятия на разбор.</dd></div>
+     <div><dt>По понедельникам</dt><dd>Встречаемся с Евгением Бруксом в прямом эфире. Разбираем одну тему, а затем Евгений отвечает на вопросы. Если пропустишь эфир, сможешь посмотреть запись.</dd></div>
+     <div><dt>По пятницам</dt><dd>Выходят новый урок и гайд по одной из самых актуальных тем воспитания собак.</dd></div>
+    </dl>
+   </section>
+   <section class="join-author" aria-labelledby="join-author-title">
+    <div class="join-bio">
+     <img src="./assets/join/author.webp?v=1" width="650" height="650" loading="lazy" alt="">
+     <div>
+      <h2 id="join-author-title">Евгений Брукс</h2>
+      <p>Популярный российский блогер о дрессировке собак.</p>
+      <p>Создатель авторской методики «Управление вниманием».</p>
+     </div>
+    </div>
+    <div class="join-stats">
+     <div><strong>500<span>+</span></strong><p>студентов со всего мира прошли курс Евгения</p></div>
+     <div><strong><span id="join-views">87 795 438</span><span>+</span></strong><p>просмотров собрали его видео об обучении собак в соцсетях</p></div>
+    </div>
+   </section>
+   <section class="join-reviews" aria-labelledby="join-reviews-title">
+    <h2 id="join-reviews-title">Отзывы о курсе</h2>
+    <div class="join-results">
+     <div class="join-feedback">
+      <div class="join-percent"><svg aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="46" pathLength="100"/></svg><strong>95<span>%</span></strong></div>
+      <p>участников, оставивших отзыв после курса, заметили, что собака стала чаще обращать на них внимание.</p>
+     </div>
+     <p>Владельцы рассказывали, что дома собака стала спокойнее, а на улице послушнее. Многие заметили, что она перестала реагировать на других собак, кошек и велосипедистов.</p>
+    </div>
+    <div class="join-stories">
+     <button type="button" class="join-review" aria-haspopup="dialog" data-video="./assets/join/review-katya.mp4?v=1" data-title="Катя и Барни" data-chapters="0|Первая неделя;58.82|Кофе с Барни;118.1|Поддержка">
+      <span class="join-round"><img src="./assets/join/review-katya.webp?v=1" loading="lazy" alt=""></span>
+      <span><strong>Катя и Барни</strong><span class="join-quote">«Я взяла кофе, и мы с Барни просто гуляли. Он не тянул поводок»</span><span class="join-playback">Смотреть · 2:46</span></span>
+     </button>
+     <button type="button" class="join-review" aria-haspopup="dialog" data-video="./assets/join/review-emira.mp4?v=1" data-title="Эмира и Бьёрн" data-chapters="0|С чего начали;59.74|Через месяц">
+      <span class="join-round"><img src="./assets/join/review-emira.webp?v=1" loading="lazy" alt=""></span>
+      <span><strong>Эмира и Бьёрн</strong><span class="join-quote">«Он просто лежит. Он не суетится, он не бегает туда-сюда»</span><span class="join-playback">Смотреть · 1:58</span></span>
+     </button>
+     <button type="button" class="join-review" aria-haspopup="dialog" data-video="./assets/join/review-walks.mp4?v=1" data-title="Внимание на прогулке">
+      <span class="join-round"><img src="./assets/join/review-walks.webp?v=1" loading="lazy" alt=""></span>
+      <span><strong>Внимание на прогулке</strong><span class="join-quote">«У меня реально послушная собака, которая смотрит на меня, которая ищет меня»</span><span class="join-playback">Смотреть · 1:39</span></span>
+     </button>
+     <button type="button" class="join-review" aria-haspopup="dialog" data-video="./assets/join/review-training.mp4?v=1" data-title="Щенок спаниеля" data-portrait>
+      <span class="join-round"><img src="./assets/join/review-training.webp?v=1" loading="lazy" alt=""></span>
+      <span><strong>Кокер-спаниель, 4 месяца</strong><span class="join-quote">«Она перестала кусать ноги и руки»</span><span class="join-playback">Смотреть · 2:11</span></span>
+     </button>
+    </div>
+   </section>
+   <section class="join-after" aria-labelledby="join-after-title">
+    <h2 id="join-after-title">После оплаты</h2>
+    <p>Вернись в Telegram и открой NOYA CLUB. В личном кабинете добавь собаку и начни с первого урока курса «Управление вниманием».</p>
+    <p>В закрытом канале найдёшь уроки и записи эфиров. В чате сможешь задать вопрос и обсудить свои занятия с другими участниками.</p>
+    <div id="noya-personal" hidden>
+     <strong id="noya-greeting"></strong>
+     <figure><img alt="Карта NOYA CLUB by Brooks" src="./assets/noya-member.webp?v=1" loading="lazy"><figcaption><bdi id="noya-handle"></bdi><span id="noya-holder"></span></figcaption></figure>
+    </div>
+    <details>
+     <summary>Как отключить автопродление?</summary>
+     <p>В Prodamus можно отключить следующие списания. Доступ останется до конца оплаченных 30 дней. Если нужна помощь, напиши в <a href="https://t.me/NoyaClubBrooksBot?start=support" target="_blank" rel="noopener noreferrer">службу заботы</a>.</p>
+    </details>
+   </section>
+  </div>
+ </div>
+ <div class="join-dock">
+  <div class="noya-waiting" aria-hidden="true"></div>
+  <span id="noya-payment-state" role="status" aria-live="polite">Проверяем доступ…</span>
+  <button type="button" id="noya-check-access" hidden>Проверить доступ</button>
+  <button type="button" id="noya-payment-retry" hidden>Попробовать ещё раз</button>
+  <button type="button" id="noya-payment-open" aria-describedby="join-renewal" hidden>Оплатить 2 900 ₽</button>
+  <a id="noya-telegram-open" href="https://t.me/NoyaClubBrooksBot?startapp=join" hidden>Открыть в Telegram</a>
+  <div id="join-renewal">30 дней с автопродлением <span>·</span> <a id="join-terms" href="./club-terms.html" target="_blank" rel="noopener noreferrer">Условия Prodamus</a></div>
+ </div>
+ <dialog id="join-viewer" aria-labelledby="join-viewer-title">
+  <div class="join-viewer-bar">
+   <h2 id="join-viewer-title"></h2>
+   <button type="button" aria-label="Закрыть видео" data-close>×</button>
+  </div>
+  <div class="join-player">
+   <video controls playsinline preload="none"></video>
+   <svg class="join-cue" aria-hidden="true" viewBox="0 0 360 432">
+    <path class="join-ring" pathLength="1" transform="translate(-14 0)" d="M237 210C273 206 285 237 269 260C249 286 208 273 206 242C204 219 226 207 250 209"/>
+    <path class="join-leader" pathLength="1" d="M86 198Q114 227 184 233M176 226L186 233L175 240"/>
+    <text x="26" y="185">Вот этот взгляд</text>
+   </svg>
+  </div>
+  <div class="join-chapters" role="group" aria-label="Части отзыва" hidden></div>
+  <p role="status"></p>
+ </dialog>
+</div>
+</body>
+</html>

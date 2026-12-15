@@ -22,3 +22,11 @@ test('cabinet button cannot loop to the menu',()=>{
  assert.equal(url.pathname,'/club.html');
  assert.equal(route(url.search),null);
 });
+
+test('the join launch preserves the Telegram fragment and never loops on return to the cabinet',()=>{
+ for(const hash of ['#tgWebAppStartParam=join','#tgWebAppStartParam=join&tgWebAppVersion=8','#tgWebAppData=start_param%3Djoin%26hash%3Dsample']){
+  assert.equal(route('',hash),'./join'+hash);
+  assert.equal(route('?view=cabinet',hash),null);
+ }
+ assert.equal(route('?tgWebAppStartParam=join',''),'./join?tgWebAppStartParam=join');
+});
