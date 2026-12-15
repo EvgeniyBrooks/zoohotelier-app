@@ -247,8 +247,8 @@ test('month five coins require a completed fifth paid period and confirmed sixth
         let data;
         if(table==='students')data=[{id:studentId}];
         else if(table==='noya_verified_club_subscriptions')data=[row];
-        else if(table==='payments')data=Array.from({length:paymentCount},(_,i)=>({
-          prodamus_payment_id:String(i+1),product_id:'noya:42',status:'paid',currency:'RUB',amount:2900,
+        else if(table==='noya_confirmed_club_payments_v')data=Array.from({length:paymentCount},(_,i)=>({
+          student_id:studentId,prodamus_payment_id:String(i+1),product_id:'noya:42',
           paid_at:new Date(start+(i===5?149:i*30)*day).toISOString()
         }));
         else if(table==='noya_claim_fifth_month_coin_gift'){

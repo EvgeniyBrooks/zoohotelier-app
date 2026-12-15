@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {paidGiftProgress} = require('../lib/club-paid-gifts');
+const {paidGiftProgress,confirmedGiftProgress} = require('../lib/club-paid-gifts');
 
 const day = 86_400_000;
 const start = Date.parse('2026-12-12T08:00:00Z');
@@ -37,4 +37,23 @@ test('a gap starts a new paid streak and touching periods remain continuous',()=
  assert.equal(progress(rows,30).unlockedMonths,1);
  assert.equal(progress(rows,94).unlockedMonths,0);
  assert.equal(progress(rows,95).unlockedMonths,1);
+});
+
+test('account and PDF rewards use only the confirmed view and the signed member',async()=>{
+ const rows = [0,29].map((n,i)=>({
+  student_id:'mine', product_id:'noya:42', prodamus_payment_id:String(i+1),
+  paid_at:new Date(start+n*day).toISOString()
+ }));
+ const result = await confirmedGiftProgress(async path=>{
+  const url = new URL(path,'https://example.test/rest/v1/');
+  assert.equal(url.pathname,'/rest/v1/noya_confirmed_club_payments_v');
+  assert.equal(url.searchParams.get('student_id'),'eq.mine');
+  assert.equal(url.searchParams.get('product_id'),'eq.noya:42');
+  assert.equal(url.searchParams.get('select'),'student_id,prodamus_payment_id,paid_at,product_id');
+  return rows;
+ },'mine','42',start,start+30*day);
+ assert.equal(result.unlockedMonths,1);
+ for(const invalid of [null,Array(1000).fill(rows[0]),[{...rows[0],student_id:'other'}]]){
+  await assert.rejects(confirmedGiftProgress(async()=>invalid,'mine','42',start,start+30*day),{status:502});
+ }
 });

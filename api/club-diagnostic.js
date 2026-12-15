@@ -1841,10 +1841,8 @@ async function applyProdamusPaidLoyalty(studentId,subscriptions,account,now){
   account.loyalty.unlockedMonths=0;
   account.loyalty.nextUnlockAt=null;
   if(!providerId || account.subscription.status!=="active")return;
-  const {paidGiftProgress,giftPaymentsPath}=require('../lib/club-paid-gifts');
-  const payments=await db(giftPaymentsPath(studentId,providerId));
-  if(!Array.isArray(payments)||payments.length>=1000)throw Object.assign(new Error("Payment history unavailable"),{status:502});
-  const progress=paidGiftProgress(payments,providerId,dateValue(current.start_date),now);
+  const {confirmedGiftProgress}=require('../lib/club-paid-gifts');
+  const progress=await confirmedGiftProgress(db,studentId,providerId,dateValue(current.start_date),now);
   account.loyalty.unlockedMonths=progress.unlockedMonths;
   account.loyalty.nextUnlockAt=progress.nextUnlockAt;
 }
