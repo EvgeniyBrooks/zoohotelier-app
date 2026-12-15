@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const html = fs.readFileSync(require.resolve('../join.html'),'utf8');
 const billing = fs.readFileSync(require.resolve('../assets/noya-join-checkout.js'),'utf8');
 
-async function open({signed=true,trial={},subscription,priceRub=2900,closed=false,reject=false,url='https://merchant.payform.ru/order/'}={}) {
+async function open({signed=true,trial={},subscription,priceRub=2900,closed=false,reject=false,receipt,hash='#tgWebAppVersion=8',launch='',url='https://merchant.payform.ru/order/'}={}) {
   const calls=[],links=[],items=new Map();
   const element = id => {
     if(!items.has(id))items.set(id,{
@@ -15,10 +15,11 @@ async function open({signed=true,trial={},subscription,priceRub=2900,closed=fals
     return items.get(id);
   };
   const window = signed ? {Telegram:{WebApp:{
-    initData:'signed-fixture',initDataUnsafe:{user:{first_name:'Лена'}},openLink:url=>links.push(url)
+    initData:launch?'signed-fixture&start_param='+launch:'signed-fixture',initDataUnsafe:{user:{first_name:'Лена'}},openLink:url=>links.push(url)
   }}} : {};
+  window.addEventListener=()=>{};
   const document={getElementById:element,querySelector:element,addEventListener(){}};
-  const location={hash:'#tgWebAppVersion=8',replace:x=>links.push(x)};
+  const location={hash,search:'',replace:x=>links.push(x),assign:x=>links.push(x)};
   const config={enabled:true,closed,priceRub,termsUrl:'https://merchant.payform.ru/terms'};
   const fetch=async(path,options)=>{
     calls.push({path,options});
@@ -26,26 +27,48 @@ async function open({signed=true,trial={},subscription,priceRub=2900,closed=fals
       '/api/club-trial':trial,
       '/api/club-diagnostic?account=1':{subscription},
       '/api/club-checkout?status=1':config,
-      '/api/club-checkout':reject?{code:'SALES_CLOSED'}:{checkoutUrl:url}
+      '/api/club-checkout?status=1&web=1':config,
+      '/api/club-checkout':reject?{code:'SALES_CLOSED'}:receipt||{checkoutUrl:url}
     }[path];
     return {ok:!!value&&!value.code,json:async()=>value};
   };
-  const ctx=vm.createContext({window,document,location,fetch,setTimeout,clearTimeout,AbortController,URL});
+  const ctx=vm.createContext({window,document,location,fetch,setTimeout,clearTimeout,AbortController,URL,URLSearchParams,history:{replaceState(){}}});
   await vm.runInContext(billing,ctx);
   return {calls,links,element,config,trial,click:element('noya-payment-open').listeners.click,
     orders:()=>calls.filter(c=>c.options.method==='POST')};
 }
 
-test('web invitation shows the video and current price without an account or an order',async()=>{
-  const {calls,element,click}=await open({signed:false});
+test('browser visitors go straight from the pinned button to Prodamus in one click',async()=>{
+  const {calls,element,click,orders,links}=await open({signed:false});
   assert.equal(element('noya-join').hidden,false);
   assert.equal(element('noya-personal').hidden,true);
-  assert.equal(element('noya-payment-open').hidden,true);
-  assert.equal(element('noya-telegram-open').hidden,false);
-  assert.match(element('noya-telegram-open').textContent,/2\s900/);
+  assert.equal(element('noya-payment-open').hidden,false);
+  assert.equal(element('noya-telegram-open').hidden,true);
+  assert.match(element('noya-payment-open').textContent,/Оплатить 2\s900/);
+  assert.deepEqual(calls.map(c=>c.path),['/api/club-checkout?status=1&web=1']);
+  await Promise.all([click(),click()]);
   await click();
-  assert.deepEqual(calls.map(c=>c.path),['/api/club-checkout?status=1']);
-  assert.match(html,/href="https:\/\/t\.me\/NoyaClubBrooksBot\?startapp=join"/);
+  assert.deepEqual(links,['https://merchant.payform.ru/order/']);
+  assert.equal(orders().length,1);
+  assert.deepEqual(JSON.parse(orders()[0].options.body),{action:'web_checkout',priceRub:2900});
+  const bad=await open({signed:false,url:'https://wrong.example.com'});
+  await bad.click();
+  assert.deepEqual(bad.links,[]);
+});
+
+test('only a verified paid receipt offers activation, and signed Telegram can claim',async()=>{
+  const secret='a'.repeat(43);
+  const paid=await open({signed:false,hash:'#receipt='+secret,receipt:{receipt:'paid',activation:secret}});
+  assert.equal(paid.element('noya-payment-open').hidden,true);
+  assert.equal(paid.element('noya-telegram-open').href,'https://t.me/NoyaClubBrooksBot?startapp=paid_'+secret);
+  assert.equal(JSON.parse(paid.orders()[0].options.body).action,'web_status');
+  const empty=await open({signed:false,hash:'#receipt=fake',receipt:{receipt:'none'}});
+  assert.equal(empty.element('noya-payment-open').hidden,true);
+  assert.equal(empty.element('noya-telegram-open').hidden,true);
+  const claim=await open({launch:'paid_'+secret,receipt:{receipt:'active'}});
+  assert.equal(JSON.parse(claim.orders()[0].options.body).action,'web_claim');
+  assert.match(claim.links[0],/club.html\?view=cabinet/);
+  assert.equal(claim.element('noya-payment-open').hidden,true);
 });
 
 test('a signed invitation opens one personal checkout on tap and reloads access after payment',async()=>{

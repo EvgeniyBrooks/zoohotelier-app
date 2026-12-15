@@ -15,9 +15,9 @@
  <link rel="icon" href="data:,">
  <link rel="preload" href="./assets/oswald.ttf?v=20261123" as="font" type="font/ttf" crossorigin>
  <link rel="preload" href="./assets/join/intro.webp?v=1" as="image">
- <link rel="stylesheet" href="./assets/noya-join.css?v=6">
+ <link rel="stylesheet" href="./assets/noya-join.css?v=7">
  <script src="./assets/telegram-web-app.js?v=20261123" defer></script>
- <script src="./assets/noya-join-checkout.js?v=1" defer></script>
+ <script src="./assets/noya-join-checkout.js?v=2" defer></script>
  <script src="./assets/noya-join.js?v=6" defer></script>
 </head>
 <body>
@@ -160,7 +160,8 @@
    </section>
    <section class="join-after" aria-labelledby="join-after-title">
     <h2 id="join-after-title">После оплаты</h2>
-    <p>Вернись в Telegram и открой NOYA CLUB. В личном кабинете добавь собаку и начни с первого урока курса «Управление вниманием».</p>
+    <p id="join-instructions">После оплаты вернись с формы Prodamus на эту страницу. Нажми «Открыть клуб в Telegram», чтобы привязать подписку к своему аккаунту. Затем добавь собаку в личном кабинете и начни с первого урока.</p>
+    <p id="join-existing">Уже в клубе? <a href="https://t.me/NoyaClubBrooksBot?startapp">Войти через Telegram</a> без повторной оплаты.</p>
     <p>В закрытом канале найдёшь уроки и записи эфиров. В чате сможешь задать вопрос и обсудить свои занятия с другими участниками.</p>
     <div id="noya-personal" hidden>
      <strong id="noya-greeting"></strong>
@@ -174,12 +175,14 @@
   </div>
  </div>
  <div class="join-dock">
+  <strong id="join-receipt-title" hidden>NOYA CLUB</strong>
   <div class="noya-waiting" aria-hidden="true"></div>
   <span id="noya-payment-state" role="status" aria-live="polite">Проверяем доступ…</span>
   <button type="button" id="noya-check-access" hidden>Проверить доступ</button>
   <button type="button" id="noya-payment-retry" hidden>Попробовать ещё раз</button>
   <button type="button" id="noya-payment-open" aria-describedby="join-renewal" hidden>Оплатить 2 900 ₽</button>
   <a id="noya-telegram-open" href="https://t.me/NoyaClubBrooksBot?startapp=join" hidden>Открыть в Telegram</a>
+  <a id="join-receipt-help" href="https://t.me/NoyaClubBrooksBot?start=support" hidden>Помощь с оплатой</a>
   <div id="join-renewal">30 дней с автопродлением <span>·</span> <a id="join-terms" href="./club-terms.html" target="_blank" rel="noopener noreferrer">Условия Prodamus</a></div>
  </div>
  <dialog id="join-viewer" aria-labelledby="join-viewer-title">

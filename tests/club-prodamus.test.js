@@ -9,8 +9,9 @@ const lib=require('../lib/noya-prodamus');
 const checkout=require('../lib/club-checkout');
 const webhook=require('../lib/club-prodamus-webhook');
 const student='11111111-1111-4111-8111-111111111111';
-function signedInit(){
+function signedInit(start){
  const fields=new URLSearchParams({auth_date:String(Math.floor(Date.now()/1000)),user:JSON.stringify({id:123456789,first_name:'Тест'})});
+ if(start)fields.set('start_param',start);
  const check=[...fields.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([a,b])=>a+'='+b).join('\n');
  const sec=crypto.createHmac('sha256','WebAppData').update(process.env.NOYA_TELEGRAM_BOT_TOKEN).digest();
  fields.set('hash',crypto.createHmac('sha256',sec).update(check).digest('hex'));
@@ -434,3 +435,77 @@ test('Prodamus signed settings test notification with no subscription does not c
  }finally{global.fetch=oldFetch;cleanup();}
 });
 
+
+test('web order is independent of Telegram and can only be activated after payment by a signed launch',async()=>{
+ enable();
+ const originalFetch=global.fetch;
+ const headers={origin:'https://noya-club-joka13.msk1.amvera.tech','content-type':'application/json','sec-fetch-site':'same-origin'};
+ const create={action:'web_checkout',priceRub:2900};
+ const call=async(body,h=headers)=>{const reply=res();await checkout({method:'POST',headers:h,body},reply);return reply};
+ let order,config,paid=false,links=0,open=true,claimed=false;
+ global.fetch=async(input,init={})=>{
+  const u=new URL(input);
+  if(u.pathname.endsWith('/noya_club_sales'))return {ok:true,json:async()=>[{is_open:open}]};
+  if(u.pathname.endsWith('/noya_web_orders')&&init.method==='POST'){
+   order=JSON.parse(init.body);
+   assert.equal(order.price_rub,2900);
+   assert.equal(order.provider_plan_id,'12345');
+   assert.match(order.ticket_hash,/^[a-f0-9]{64}$/);
+   assert.match(order.order_num,/^noya-[a-f0-9-]{36}$/);
+   assert.equal(order.student_id,undefined);
+   return {ok:true,json:async()=>[order]};
+  }
+  if(u.pathname.endsWith('/noya_web_orders')){
+    return {ok:true,json:async()=>u.searchParams.get('ticket_hash')==='eq.'+order.ticket_hash?
+      [{profile_id:paid?'100':null,claimed_at:claimed?'now':null}]:[]};
+  }
+  if(u.pathname.endsWith('/rpc/noya_web_claim')){
+   const p=JSON.parse(init.body);
+   assert.equal(p.p_telegram_id,'123456789');
+   assert.equal(p.p_hash,order.ticket_hash);
+   claimed=true;return {ok:true,json:async()=>[{result:'active'}]};
+  }
+  if(u.hostname==='merchant.payform.ru'){
+   links++;
+   config=Object.fromEntries(new URLSearchParams(init.body));const sig=config.signature;delete config.signature;
+   assert(lib.checkSignature(config,sig,process.env.NOYA_PRODAMUS_SECRET));
+   assert.equal(config.subscription,order.provider_plan_id);
+   assert.equal(config.order_id,order.order_num);
+   assert.equal(config.urlReturn,headers.origin+'/join');
+   assert.ok(config.urlSuccess.startsWith(headers.origin+'/join?paid=1#receipt='));
+   assert.equal(config.urlNotification,undefined);
+   return {ok:true,text:async()=> 'https://merchant.payform.ru/new/'};
+  }
+  throw Error('Unexpected '+u.pathname);
+ };
+ try{
+   assert.equal((await call(create,{})).statusCode,403);
+   assert.equal((await call(create,{...headers,origin:'https://example.org'})).statusCode,403);
+   assert.equal((await call({...create,initData:'not-a-user'})).statusCode,403);
+   assert.equal((await call({...create,priceRub:1})).statusCode,409);
+   open=false;assert.equal((await call(create)).statusCode,403);
+   open=true;
+   const r=await call(create);
+   assert.equal(r.body.checkoutUrl,'https://merchant.payform.ru/new/');
+   assert.match(r.headers['Set-Cookie'],/HttpOnly; Secure; SameSite=Lax/);
+   const cookie={...headers,cookie:r.headers['Set-Cookie'].split(';')[0]};
+   const receipt=new URL(config.urlSuccess).hash.split('=')[1];
+   assert.equal((await call({action:'web_status',receipt})).body.receipt,'pending');
+   assert.equal((await call({action:'web_status',receipt:'b'.repeat(43)})).body.receipt,'none');
+   assert.equal((await call({action:'web_status'},cookie)).body.activation,undefined);
+   paid=true;
+   const ok=await call({action:'web_status'},cookie);
+   assert.equal(ok.body.receipt,'paid');
+   assert.match(ok.body.activation,/^[a-zA-Z0-9_-]{43}$/);
+   assert.equal((await call(create,cookie)).body.receipt,'paid');
+   const claim={action:'web_claim',ticket:ok.body.activation,user:{id:'9'}};
+   assert.equal((await call(claim)).statusCode,401);
+   assert.equal((await call({...claim,initData:signedInit()})).body.receipt,'invalid');
+   assert.equal(claimed,false);
+   open=false;
+   const result=await call({...claim,initData:signedInit('paid_'+ok.body.activation)});
+   assert.equal(result.body.receipt,'active');
+   assert.equal((await call({action:'web_status'},cookie)).body.receipt,'linked');
+   assert.equal(links,1);
+ }finally{global.fetch=originalFetch;cleanup();}
+});

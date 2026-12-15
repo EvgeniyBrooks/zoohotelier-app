@@ -26,7 +26,7 @@ test('Amvera serves the existing course, club and libraries unchanged',async()=>
 });
 
 test('the new link and Telegram launch share the offer and leave other launches alone', async()=>{
-  for(const path of ['/join','/join/','/club.html?view=join','/club.html?tgWebAppStartParam=join','/club-menu.html?tgWebAppStartParam=join']){
+  for(const path of ['/join','/join/','/club.html?view=join','/club.html?tgWebAppStartParam=join','/club-menu.html?tgWebAppStartParam=join','/club.html?tgWebAppStartParam=paid_'+'x'.repeat(43),'/club-menu.html?tgWebAppStartParam=paid_'+'y'.repeat(43)]){
     const res=await fetch(origin+path);
     assert.equal(res.status,200,path);
     const page=await res.text();

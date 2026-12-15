@@ -262,8 +262,9 @@ const server=http.createServer(async(req,res)=>{
     }
     if(pathname.startsWith('/api/'))return await serveApi(req,res,pathname,url);
     const view=url.searchParams.get('view');
+    const start=url.searchParams.get('tgWebAppStartParam')||'';
     const joinLaunch=(pathname==='/club.html'||pathname==='/club-menu.html')&&
-      (view==='join'||(!view&&url.searchParams.get('tgWebAppStartParam')==='join'));
+      (view==='join'||(!view&&(start==='join'||/^paid_[A-Za-z0-9_-]{43}$/.test(start))));
     if(pathname==='/join/' && (req.method==='GET'||req.method==='HEAD')){
       res.writeHead(302,{Location:'/join'+url.search});
       return res.end();

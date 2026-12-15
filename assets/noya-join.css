@@ -667,3 +667,8 @@ h1,h2,h3 { font-family: Oswald,Impact,"Arial Narrow",sans-serif; text-transform:
 }
 #join-viewer .join-video-actions button { text-decoration: underline; text-underline-offset: 4px; }
 #join-viewer .join-external::after { content: '↗'; margin-left: 5px; }
+
+#join-existing a, #join-receipt-help { color: var(--neon); text-underline-offset: 3px; }
+#join-receipt-help { padding: 6px; font-size: 14px; }
+#join-receipt-title { font: 600 clamp(30px, 6vw, 46px)/1.1 Oswald, sans-serif; color: var(--neon); text-transform: uppercase; }
+#join-receipt-title:not([hidden]) ~ #noya-payment-state { margin: 7px 0 12px; font-size: 17px; line-height: 1.45; }

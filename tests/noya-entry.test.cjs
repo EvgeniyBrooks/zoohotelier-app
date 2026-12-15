@@ -30,3 +30,12 @@ test('the join launch preserves the Telegram fragment and never loops on return 
  }
  assert.equal(route('?tgWebAppStartParam=join',''),'./join?tgWebAppStartParam=join');
 });
+
+test('a personal activation link opens the join page with its signed launch data',()=>{
+ const ticket='paid_'+'Z'.repeat(43);
+ const hash='#tgWebAppData=start_param%3D'+ticket+'%26hash%3Dsample';
+ assert.equal(route('',hash),'./join'+hash);
+ assert.equal(route('?view=cabinet',hash),null);
+ assert.equal(route('?tgWebAppStartParam='+ticket,''),'./join?tgWebAppStartParam='+ticket);
+ assert.equal(route('?tgWebAppStartParam=paid_abc',''),null);
+});
