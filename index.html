@@ -14,7 +14,6 @@
 
   <!-- Telegram Mini App -->
   <script src="https://telegram.org/js/telegram-web-app.js?63"></script>
-  <script src="https://embed.cloudflarestream.com/embed/sdk.latest.js" defer></script>
 
   <style>
 
@@ -159,7 +158,7 @@
       background: #000;
     }
 
-    .video-wrapper iframe {
+    .video-wrapper video, .video-wrapper iframe {
       width: 100%;
       height: 100%;
       border: 0;
@@ -349,7 +348,7 @@
   </div>
 
 
-<script src="./assets/noya-navigation.js?v=1"></script><script src="./assets/noya-video-actions.js?v=3"></script><script src="./assets/noya-watch-progress.js?v=2"></script>
+<script src="./assets/noya-navigation.js?v=1"></script><script src="./assets/noya-video-actions.js?v=3"></script><script src="./assets/course-player.js?v=1"></script>
 <script>
 
 
@@ -379,32 +378,10 @@ function courseGoBack(){
  if(typeof courseBackAction==='function')courseBackAction();
  else loadCourse();
 }
-let activeCourseWatch=null;
-let activeCourseVideoControls=null;
-function setupAutomaticLessonCompletion(lessonId,alreadyDone){
- if(activeCourseWatch){activeCourseWatch.cancelled=true;activeCourseWatch=null}
- const iframe=document.getElementById('course-video-player');
- const status=document.getElementById('course-watch-status');
- if(!iframe||alreadyDone){if(status&&alreadyDone)status.textContent='✓ Урок уже пройден';return}
- if(typeof window.Stream!=='function'){window.noyaPlayerSignal?.('sdk_error');if(status)status.textContent='Плеер не подключился. Открой урок ещё раз.';return}
- const watch={};activeCourseWatch=watch;
- try{
-  const player=window.Stream(iframe);window.noyaObservePlayer?.(player);
-  window.NOYAWatchProgress.bindPlayer(player,status,'course:'+lessonId,async proof=>{
-   await courseProgressRequest('course_complete',{lessonId,completed:true,...proof});
-   if(activeCourseWatch!==watch||!iframe.isConnected)return;
-   if(!courseProgress.completed.includes(lessonId))courseProgress.completed.push(lessonId);
-   const label=document.getElementById('course-complete-label');
-   if(label)label.textContent='Прогресс урока: ✓ Завершён';
-   if(activeCourseVideoControls)activeCourseVideoControls.refresh().catch(()=>{});
-  },()=>activeCourseWatch===watch&&iframe.isConnected);
- }catch{status.textContent='Плеер не подключился. Открой урок ещё раз.'}
-}
 let courseProgress={blocks:[],lessons:[],completed:[]};
 function courseLockText(lesson){
- if(lesson.available)return lesson.completed?'✓ Просмотрено':'▶ Открыт';
+ if(lesson.available)return lesson.completed?'✓ Пройдено':'▶ Открыт';
  const extra=[];
- if(lesson.lockReason==='previous')extra.push('Сначала просмотри предыдущий урок'+(lesson.previousTitle?' — '+lesson.previousTitle:''));
  if(lesson.unlockAt&&Number.isFinite(Date.parse(lesson.unlockAt))&&Date.parse(lesson.unlockAt)>Date.now())extra.push('Откроется '+new Date(lesson.unlockAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' МСК');
  return extra.join(' · ')||'🔒 Пока закрыт';
 }
@@ -414,10 +391,6 @@ async function courseProgressRequest(action,extra={}){
  if(!initData)throw Error('Открой курс через Telegram');
  const r=await fetch('/api/stream-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,initData,...extra})});
  const data=await r.json();if(!r.ok)throw Error(data.error||'Ошибка прогресса');return data;
-}
-async function markCourseLesson(id,completed,blockId,title){
- try{await courseProgressRequest('course_complete',{lessonId:id,completed});await loadLesson(id,blockId,title)}
- catch(e){alert(e.message)}
 }
 async function continueCourse(){
  try{
@@ -1093,7 +1066,7 @@ async function loadLesson(
   blockId,
   blockTitle
 ) {
-  activeCourseVideoControls=null;
+
   setCourseBack(()=>loadLessons(blockId,blockTitle),'Видео урока');
 
   const app = document.getElementById("app");
@@ -1107,51 +1080,20 @@ async function loadLesson(
     const lessons=data.lessons||[];
     if(!lessons.length)throw Error('Урок не найден.');
     const lesson=lessons[0];
-    const alreadyDone=courseProgress.completed.includes(lesson.id);
+    const alreadyDone=lesson.completed ?? courseProgress.completed.includes(lesson.id);
     const currentBlockId = blockId || lesson.block_id;
-    let videoHtml = "";
-    const completeHtml=`<div class="card" style="border:1px solid #ddd">
-      <div id="course-complete-label" style="font-weight:700;margin-bottom:10px">Прогресс урока: ${alreadyDone?'✓ Завершён':'Ещё не завершён'}</div>
-      <p style="margin-top:10px;font-size:12px;color:#777">Посмотри не менее 90% видео. После этого урок отметится автоматически и откроет путь к следующему. Домашняя практика отмечается отдельно.</p>
+    const completeHtml=`<div class="card">
+      <div id="course-complete-label" role="status" style="font-weight:700;margin-bottom:10px">${alreadyDone?'✓ Урок пройден':''}</div>
+      ${alreadyDone?'':'<button class="button" id="course-manual-complete">Отметить урок пройденным</button>'}
+      <p style="margin-top:10px;font-size:14px;color:#555">Отметка нужна только для твоего прогресса. Новые уроки открываются каждый день в 08:00 МСК независимо от просмотра.</p>
     </div>`;
-
-
-    if (lesson.video_url) {
-      const tokenResponse = await fetch('/api/stream-token',{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action:'course_watch',initData:window.Telegram?.WebApp?.initData,lessonId:lesson.id})
-      });
-
-      if (!tokenResponse.ok) {
-        const errorData=await tokenResponse.json().catch(()=>({}));
-        throw new Error(
-          "Не удалось получить доступ к видео: " + tokenResponse.status +
-          (errorData.error ? " — " + String(errorData.error).slice(0,180) : "")
-        );
-      }
-
-      const tokenData = await tokenResponse.json();
-
-      if (!tokenData.token) {
-        throw new Error("Cloudflare не вернул токен видео.");
-      }
-
-      videoHtml = `
-        <div class="card">
-          <div class="label">🎬 ВИДЕО УРОКА</div>
-          <div class="video-wrapper">
-            <iframe id="course-video-player"
-              src="https://${CLOUDFLARE_CUSTOMER}/${tokenData.token}/iframe"
-              allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
-              allowfullscreen>
-            </iframe>
-          </div>
-          <p id="course-watch-status" style="font-size:13px;color:#777;margin-top:12px">Просмотри 90% видео — урок завершится автоматически</p>
-        </div>
-      `;
-    }
-
+    const videoHtml=lesson.video_url?`
+      <div class="card">
+        <div class="label">🎬 Видео урока</div>
+        <div class="video-wrapper" id="course-video-player"></div>
+        <p role="status" id="course-watch-status" style="font-size:14px;color:#555;margin:12px 0"></p>
+        <button type="button" class="button" id="course-switch">Сменить плеер</button>
+      </div>`:'';
     app.innerHTML = `
       <button
         class="button back-button"
@@ -1184,25 +1126,26 @@ async function loadLesson(
         <a class="button" style="display:block;text-decoration:none;text-align:center" href="./journey.html?tab=report&lesson=${encodeURIComponent(lesson.id)}">Дневник и сдача задания →</a>
       </div>
     `;
-    // Every lesson has the same favorite/completed actions as the NOYA library.
+    const mark=document.getElementById('course-manual-complete');
+    if(mark)mark.onclick=async()=>{
+      mark.disabled=true;
+      const label=document.getElementById('course-complete-label');
+      try{
+        await courseProgressRequest('course_complete',{lessonId:lesson.id,completed:true});
+        if(!courseProgress.completed.includes(lesson.id))courseProgress.completed.push(lesson.id);
+        label.textContent='✓ Урок пройден';
+        mark.remove();
+      }catch(e){mark.disabled=false;label.textContent='Не удалось сохранить отметку. Попробуй ещё раз.'}
+    };
+    if(lesson.video_url)window.mountCoursePlayer(CLOUDFLARE_CUSTOMER,()=>courseProgressRequest('course_watch',{lessonId:lesson.id}));
     if(window.NOYAMaterials){
       const wrapper=document.createElement('div');
-      const widget=window.NOYAMaterials.controls('course',lesson.id,{
-        onChanged(action,state){
-          if(action==='complete'){
-            if(state.completed&&!courseProgress.completed.includes(lesson.id))courseProgress.completed.push(lesson.id);
-            if(!state.completed)courseProgress.completed=courseProgress.completed.filter(id=>id!==lesson.id);
-            // Completing the lesson is controlled by the Cloudflare playback tracker.
-          }
-        }
-      });
-      activeCourseVideoControls=widget;
+      const widget=window.NOYAMaterials.controls('course',lesson.id);
       wrapper.append(widget.element);
       const lessonCard=app.querySelector('.lesson-title')?.closest('.card');
       if(lessonCard)lessonCard.append(wrapper);
       if(lesson.video_url)window.NOYAMaterials.touch('course',lesson.id).catch(error=>console.warn('Course history unavailable:',error.message));
     }
-    if(lesson.video_url)setupAutomaticLessonCompletion(lesson.id,alreadyDone);
 
   } catch (error) {
     console.error(error);

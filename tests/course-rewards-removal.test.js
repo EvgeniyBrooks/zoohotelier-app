@@ -31,8 +31,8 @@ test('completed lessons can still track progress but no longer advertise NOINCOI
  assert.doesNotMatch(bonuses,/за первый оплаченный доступ|за участие и приглашения/);
  assert.match(api,/Каждая подтверждённая оплата приглашённого друга/);
  assert.match(course,/course_complete/);
- assert.match(course,/Посмотри не менее 90% видео/);
- assert.doesNotMatch(course,/id="course-manual-complete"/);
+ assert.doesNotMatch(course,/Посмотри не менее 90% видео/);
+ assert.match(course,/id="course-manual-complete"/);
 });
 
 test('legacy course Students and Cohorts administrator dashboard is removed from course UI',()=>{

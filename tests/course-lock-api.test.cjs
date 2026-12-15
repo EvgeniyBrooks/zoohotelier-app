@@ -89,36 +89,30 @@ test('the first pretraining video is playable immediately',async()=>{
  assert.equal(v.body.token,'test-signed-stream-token');
  assert.equal(v.visited.some(x=>x.resource==='noya_course_watch_begin'),true);
 });
-test('second pretraining and day 1 must wait until earlier lessons are finished',async()=>{
+test('second pretraining and day 1 open independently',async()=>{
  const second=await run('course_watch',p2,{completed:[]});
- assert.equal(second.code,423);
+ assert.equal(second.code,200);
  const secondReady=await run('course_watch',p2,{completed:[p1]});
  assert.equal(secondReady.code,200);
  const firstCore=await run('course_watch',w1,{completed:[p1]});
- assert.equal(firstCore.code,423);
+ assert.equal(firstCore.code,200);
  const ready=await run('course_watch',w1,{completed:[p1,p2]});
  assert.equal(ready.code,200);
 });
-test('a participant cannot self-complete unopened or unwatched lessons',async()=>{
+test('members can mark available lessons without watching but cannot mark future days',async()=>{
  const locked=await run('course_complete',w2,{completed:[],mark:true,watchedSeconds:500,durationSeconds:520});
  assert.equal(locked.code,423);
  const noReceipt=await run('course_complete',p1,{completed:[],mark:true,watchedSeconds:100,durationSeconds:110});
- assert.equal(noReceipt.code,403);
+ assert.equal(noReceipt.code,200);
  const falseProgress=await run('course_complete',p1,{completed:[],mark:false});
  assert.equal(falseProgress.code,403);
 });
-test('Cloudflare actual duration is required before any lesson completion',async()=>{
- const good=await run('course_complete',p1,{
-  completed:[],mark:true,watchedSeconds:91,durationSeconds:100,hasReceipt:true,actualDuration:100
- });
+test('manual completion syncs without video analytics',async()=>{
+ const good=await run('course_complete',w1,{completed:[],mark:true});
  assert.equal(good.code,200);
  assert.equal(good.body.completed,true);
- assert.equal(good.visited.some(x=>x.host==='api.cloudflare.com'&&x.method==='GET'),true);
- const spoofed=await run('course_complete',p1,{
-  completed:[],mark:true,watchedSeconds:91,durationSeconds:100,hasReceipt:true,actualDuration:1200
- });
- assert.equal(spoofed.code,403);
- assert.equal(spoofed.visited.some(x=>x.resource==='noya_material_state'&&x.method==='POST'),false);
+ assert.equal(good.visited.some(x=>x.host==='api.cloudflare.com'),false);
+ assert.equal(good.visited.some(x=>x.resource==='noya_material_state'&&x.method==='POST'),true);
 });
 test.after(()=>{for(const k of ['NOYA_TELEGRAM_BOT_TOKEN','NEXT_PUBLIC_SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_API_TOKEN']){if(Object.hasOwn(base,k))process.env[k]=base[k];else delete process.env[k];}});
 

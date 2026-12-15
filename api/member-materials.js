@@ -136,7 +136,7 @@ export default async function handler(req,res){
   const type=req.body?.type,id=req.body?.id;
   if(!types.has(type)||typeof id!=='string'||!uuid.test(id))throw fail(400,'Неверный материал');
   if(!allowed[type])throw fail(403,'Нет доступа к материалу');
-  if(type==='course'&&action==='complete')throw fail(403,'Урок курса отмечается пройденным автоматически после просмотра 90% видео');
+  if(type==='course'&&action==='complete')throw fail(403,'Отметь прохождение в самом уроке');
   let found=[];
   if(type==='course'){
    const blockRows=await db('course_blocks?select=id&course_id=eq.'+courseId+'&limit=100');
@@ -157,7 +157,7 @@ export default async function handler(req,res){
     if(type==='course'){
       const schedule=courseDrip;
       const gating=await schedule.buildCourseGate({db,student,courseId,admin,begin:false});
-      if(!gating.ensureLesson(id)?.available)throw fail(423,'Сначала просмотри предыдущий урок или дождись открытия следующего дня');
+      if(!gating.ensureLesson(id)?.available)throw fail(423,'Урок пока закрыт по расписанию');
     }
     state.last_viewed_at=new Date().toISOString();
   }

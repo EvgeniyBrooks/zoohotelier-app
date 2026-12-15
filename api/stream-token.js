@@ -103,8 +103,7 @@ async function live(req,res){
    if(!state)throw fail(404,'Урок не найден');
    if(!state.available){
     const when=state.unlockAt&&state.lockReason==='time'?' Новый урок откроется '+new Date(state.unlockAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' (МСК).':'';
-    const prerequisite=state.lockReason==='previous'?' Сначала досмотри предыдущий урок: '+state.previousTitle+'.':'';
-    throw fail(423,'Урок пока закрыт.'+prerequisite+when);
+    throw fail(423,'Урок пока закрыт.'+when);
    }
   }
   // Share course/live completion with the unified personal library.
@@ -136,7 +135,7 @@ async function live(req,res){
    if(!lessons.length)throw fail(404,'Lesson unavailable');
    const state=await gate();
    mustOpen(state.ensureLesson(lessonId));
-   return res.status(200).json({ok:true,lessons});
+   return res.status(200).json({ok:true,lessons:lessons.map(l=>({...l,video_url:Boolean(l.video_url),completed:state.completed.has(l.id)}))});
   }
   if(action==='course_progress'){
    const state=await gate();
@@ -149,7 +148,7 @@ async function live(req,res){
    if(typeof lessonId!=='string'||!/^[a-f0-9-]{36}$/i.test(lessonId)||typeof completed!=='boolean')throw fail(400,'Invalid progress update');
    const state=await gate(),entry=state.ensureLesson(lessonId);
    if(!entry)throw fail(404,'Урок не найден');
-   // A completed lesson may always be revisited; a second SDK callback is idempotent.
+   // A completed lesson may always be revisited; a repeated request is idempotent.
    if(completed&&entry.completed)return res.status(200).json({ok:true,completed:true});
    mustOpen(entry);
    if(!completed){
@@ -157,33 +156,6 @@ async function live(req,res){
     await db('course_lesson_completions?student_id=eq.'+student+'&lesson_id=eq.'+lessonId,'DELETE');
     await mirrorState('course',lessonId,'completed',false);
     return res.status(200).json({ok:true,completed:false});
-   }
-   if(!admins.length){
-    const watched=Number(req.body.watchedSeconds),duration=Number(req.body.durationSeconds);
-    if(!Number.isFinite(watched)||!Number.isFinite(duration)||duration<5||watched<duration*.9||watched>duration*1.05)
-     throw fail(403,'Просмотри не менее 90% видео, чтобы открыть следующий урок');
-    const receipt=await db('noya_course_watch_sessions?select=opened_at&student_id=eq.'+student+'&lesson_id=eq.'+lessonId+'&limit=1');
-    if(!receipt.length)throw fail(403,'Сначала открой видеоурок');
-    // Never trust a duration chosen by the mobile client. Compare it with
-    // the duration reported by Cloudflare Stream for this exact published video.
-    const selected=await db('lessons?select=video_url&id=eq.'+lessonId+'&is_published=eq.true&limit=1');
-    const videoId=selected[0]?.video_url;
-    if(!/^[a-f0-9]{32}$/i.test(videoId||''))throw fail(503,'Длительность урока недоступна');
-    if(!process.env.CLOUDFLARE_ACCOUNT_ID||!process.env.CLOUDFLARE_API_TOKEN)throw fail(503,'Проверка просмотра временно недоступна');
-    const metaResponse=await fetch('https://api.cloudflare.com/client/v4/accounts/'+encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID)+'/stream/'+videoId,{
-     headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN},signal:AbortSignal.timeout(10000)
-    });
-    const metadata=await metaResponse.json().catch(()=>null);
-    const actualDuration=Number(metadata?.result?.duration);
-    if(!metaResponse.ok||!metadata?.success||!Number.isFinite(actualDuration)||actualDuration<5)
-     throw fail(502,'Не удалось подтвердить длительность урока. Попробуй позже');
-    if(Math.abs(duration-actualDuration)>Math.max(2,actualDuration*.02)||
-       watched<actualDuration*.9-1||watched>actualDuration*1.05)
-     throw fail(403,'Просмотри не менее 90% настоящего видеоурока');
-    const elapsed=(Date.now()-Date.parse(receipt[0].opened_at))/1000;
-    // Playback-time proof is backed by a signed token session and elapsed wall-clock time.
-    if(!Number.isFinite(elapsed)||elapsed*2+5<watched)
-     throw fail(403,'Досмотри урок в плеере перед завершением');
    }
    await db('course_lesson_completions?on_conflict=student_id,lesson_id','POST',{student_id:student,lesson_id:lessonId});
    await mirrorState('course',lessonId,'completed',true);
