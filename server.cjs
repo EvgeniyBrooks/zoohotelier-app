@@ -222,7 +222,6 @@ const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url||'/', 'http://localhost');
     const pathname=url.pathname;
-    if(pathname==='/healthz'&&require.main===module)res.setHeader('X-Course-Check',JSON.stringify(require('./lib/protect-course-once.cjs').report));
     if(pathname==='/healthz')return json(res,200,{ok:true,service:'noya-club'});
     if(pathname.startsWith('/api/'))return await serveApi(req,res,pathname,url);
     return await serveStatic(req,res,pathname);
@@ -239,7 +238,6 @@ if(require.main===module){
   if(!Number.isInteger(PORT)||PORT<1||PORT>65535)throw new Error('Invalid PORT');
   server.listen(PORT,HOST,()=>{
     console.log('NOYA CLUB listening on '+HOST+':'+PORT);
-    require('./lib/protect-course-once.cjs').run().catch(()=>console.error('Course asset check failed'));
     require('./lib/noya-bot.cjs').bootstrap().catch(()=>console.error('NOYA member bot setup failed'));
   });
   for(const signal of ['SIGTERM','SIGINT']) {
