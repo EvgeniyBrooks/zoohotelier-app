@@ -214,7 +214,11 @@ async function serveStatic(req,res,pathname){
       const match=req.method==='GET'&&/^bytes=(\d*)-(\d*)$/i.exec(req.headers.range||'');
       if(match&&(match[1]||match[2])){
         const start=match[1]?Number(match[1]):Math.max(0,stat.size-Number(match[2]));
-        const end=match[1]&&match[2]?Math.min(stat.size-1,Number(match[2])):stat.size-1;
+        // Some WebViews request bytes=0- even for preload="metadata". Send only the
+        // first few seconds of each mobile review until playback asks for more.
+        const preview=match[1]==='0'&&!match[2]&&filename.endsWith('-mobile.mp4');
+        const end=preview?Math.min(stat.size,384*1024)-1:
+          match[1]&&match[2]?Math.min(stat.size-1,Number(match[2])):stat.size-1;
         if(start>end){
           res.writeHead(416,{'Content-Range':'bytes */'+stat.size});
           return res.end();

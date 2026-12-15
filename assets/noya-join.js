@@ -4,7 +4,7 @@
   const offer = document.getElementById('noya-join');
   const clips = offer.querySelectorAll('video');
   const viewer = document.getElementById('join-viewer');
-  const player = viewer.querySelector('video');
+  let player = viewer.querySelector('video');
   const playerBox = player.parentElement;
   const message = viewer.querySelector('p');
   const chapters = viewer.querySelector('.join-chapters');
@@ -139,6 +139,12 @@
       }
     });
     for (const clip of clips) observer.observe(clip);
+    const previews = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting && !reduced.matches) prepareReview(entry.target);
+      }
+    }, {root:offer,rootMargin:'0px 0px 520px 0px'});
+    for (const review of offer.querySelectorAll('.join-review')) previews.observe(review);
     observer.observe(views);
     observer.observe(offer.querySelector('.join-results'));
     observer.observe(offer.querySelector('.join-week'));
@@ -221,53 +227,146 @@
       button.dataset.time = time;
       button.append(stamp, title);
       button.addEventListener('click', () => {
-        player.currentTime = Number(time);
+        if (player.readyState) player.currentTime = Number(time);
+        else pendingTime = Number(time);
         markChapter();
-        player.play().catch(() => {});
+        playVideo(player);
       });
       chapters.append(button);
     }
     markChapter();
   }
 
-  for (const button of offer.querySelectorAll('[data-video]')) {
-    button.addEventListener('click', () => {
-      const silent = button.hasAttribute('data-silent');
-      pauseClips();
-      document.getElementById('join-viewer-title').textContent =
-        button.dataset.title || button.closest('article').querySelector('h3').textContent;
-      playerBox.classList.toggle('is-focus', silent);
-      viewer.classList.toggle('is-review', button.classList.contains('join-review'));
-      viewer.classList.toggle('is-portrait', button.hasAttribute('data-portrait'));
-      showChapters(button.dataset.chapters);
-      message.textContent = button.dataset.note || '';
-      player.setAttribute('aria-label', document.getElementById('join-viewer-title').textContent);
-      viewer.showModal();
-      player.loop = silent;
-      player.muted = silent;
-      player.src = button.dataset.video;
-      player.play().catch(error => {
-        if (error.name !== 'AbortError' && viewer.open && error.name !== 'NotAllowedError') {
-          message.textContent = 'Не удалось загрузить видео. Закрой его и попробуй ещё раз.';
-        }
-      });
+  // Prepare only nearby reviews, without starting playback, including in Telegram WebViews.
+  const prepared = new Map();
+  const openSeparate = viewer.querySelector('.join-external');
+  const status = viewer.querySelector('.join-loading');
+  const retry = viewer.querySelector('.join-retry');
+  let currentButton;
+  let timer;
+  let pendingTime = 0;
+
+  function prepareReview(button) {
+    if (!button.dataset.original || prepared.has(button) || document.hidden || viewer.open ||
+        navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType)) return;
+    const clip = document.createElement('video');
+    clip.playsInline = true;
+    clip.preload = 'metadata';
+    clip.src = button.dataset.video;
+    prepared.set(button,clip);
+  }
+
+  function showStatus(text, allowRetry = false) {
+    clearTimeout(timer);
+    status.hidden = !text;
+    status.textContent = text;
+    retry.hidden = !allowRetry;
+  }
+
+  function waiting() {
+    if (!viewer.open || player.error) return;
+    showStatus('Загружаем видео…');
+    timer = setTimeout(() => {
+      if (viewer.open && player.readyState < 3) showStatus('Видео загружается дольше обычного',true);
+    }, 6500);
+  }
+
+  function failed() {
+    if (viewer.open) showStatus('Не удалось загрузить видео',true);
+  }
+
+  function playVideo(video) {
+    video.play().catch(error => {
+      if (video !== player || !viewer.open || error.name === 'AbortError') return;
+      if (error.name === 'NotAllowedError') showStatus('Нажми ▶ в плеере');
+      else failed();
     });
   }
-  // The cue follows the actual video time, including after a seek or loop.
-  player.addEventListener('timeupdate', () => {
-    if (!chapters.hidden) markChapter();
-    playerBox.classList.toggle('has-cue', player.currentTime >= 1.95 && player.currentTime < 3.5);
+
+  function startPlayer(button, resume = 0) {
+    const cached = prepared.get(button);
+    prepared.delete(button);
+    const clip = cached && !cached.error ? cached : document.createElement('video');
+    pendingTime = resume;
+    clip.controls = true;
+    clip.playsInline = true;
+    clip.setAttribute('webkit-playsinline','');
+    clip.loop = clip.muted = button.hasAttribute('data-silent');
+    clip.setAttribute('aria-label', document.getElementById('join-viewer-title').textContent);
+    if (button.dataset.original) clip.poster = button.querySelector('img').src;
+    const old = player;
+    player = clip;
+    old.replaceWith(clip);
+    old.pause();
+    old.removeAttribute('src');
+    old.load();
+    const listen = (event, fn) => clip.addEventListener(event, () => {
+      if (clip === player && viewer.open) fn();
+    });
+    listen('error',failed);
+    listen('waiting',waiting);
+    listen('playing',()=>showStatus(''));
+    listen('loadedmetadata',()=>{
+      if (pendingTime) clip.currentTime = pendingTime;
+      pendingTime = 0;
+    });
+    listen('timeupdate',()=>{
+      if (!chapters.hidden) markChapter();
+      playerBox.classList.toggle('has-cue',clip.currentTime >= 1.95 && clip.currentTime < 3.5);
+    });
+    waiting();
+    if (!clip.hasAttribute('src')) clip.src = button.dataset.video;
+    clip.preload = 'auto';
+    playVideo(clip);
+  }
+
+  retry.addEventListener('click',()=>{
+    if (currentButton) startPlayer(currentButton,player.currentTime || pendingTime);
   });
+  openSeparate.addEventListener('click',event=>{
+    player.pause();
+    const tg = window.Telegram?.WebApp;
+    if (tg?.initData && typeof tg.openLink === 'function') {
+      try {
+        tg.openLink(openSeparate.href);
+        event.preventDefault();
+      } catch {}
+    }
+  });
+  for (const button of offer.querySelectorAll('[data-video]')) {
+    button.addEventListener('click', () => {
+      pauseClips();
+      currentButton = button;
+      const review = button.classList.contains('join-review');
+      document.getElementById('join-viewer-title').textContent =
+        button.dataset.title || button.closest('article').querySelector('h3').textContent;
+      playerBox.classList.toggle('is-focus',button.hasAttribute('data-silent'));
+      viewer.classList.toggle('is-review',review);
+      viewer.classList.toggle('is-portrait',button.hasAttribute('data-portrait'));
+      openSeparate.hidden = !review;
+      if (review) openSeparate.href = button.dataset.original;
+      showChapters(button.dataset.chapters);
+      message.textContent = button.dataset.note || '';
+      viewer.showModal();
+      startPlayer(button);
+    });
+  }
   viewer.querySelector('[data-close]').addEventListener('click', () => viewer.close());
   viewer.addEventListener('click', event => {
     if (event.target === viewer) viewer.close();
   });
   viewer.addEventListener('close', () => {
+    if (viewer.open) return;
+    currentButton = null;
+    pendingTime = 0;
+    showStatus('');
     player.pause();
     showChapters();
     playerBox.classList.remove('has-cue');
     player.removeAttribute('src');
+    player.removeAttribute('poster');
     player.load();
+    openSeparate.removeAttribute('href');
   });
 
   if (!offer.hidden) start();

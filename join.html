@@ -15,10 +15,10 @@
  <link rel="icon" href="data:,">
  <link rel="preload" href="./assets/oswald.ttf?v=20261123" as="font" type="font/ttf" crossorigin>
  <link rel="preload" href="./assets/join/intro.webp?v=1" as="image">
- <link rel="stylesheet" href="./assets/noya-join.css?v=5">
+ <link rel="stylesheet" href="./assets/noya-join.css?v=6">
  <script src="./assets/telegram-web-app.js?v=20261123" defer></script>
  <script src="./assets/noya-join-checkout.js?v=1" defer></script>
- <script src="./assets/noya-join.js?v=5" defer></script>
+ <script src="./assets/noya-join.js?v=6" defer></script>
 </head>
 <body>
 <div id="noya-payment-redirect">
@@ -140,19 +140,19 @@
      <p>Владельцы рассказывали, что дома собака стала спокойнее, а на улице послушнее. Многие заметили, что она перестала реагировать на других собак, кошек и велосипедистов.</p>
     </div>
     <div class="join-stories">
-     <button type="button" class="join-review" aria-haspopup="dialog" data-video="./assets/join/review-katya.mp4?v=1" data-title="Катя и Барни" data-chapters="0|Первая неделя;58.82|Кофе с Барни;118.1|Поддержка">
+     <button type="button" class="join-review" aria-haspopup="dialog" data-video="./assets/join/review-katya-mobile.mp4?v=2" data-original="./assets/join/review-katya.mp4?v=1" data-title="Катя и Барни" data-chapters="0|Первая неделя;58.82|Кофе с Барни;118.1|Поддержка">
       <span class="join-round"><img src="./assets/join/review-katya.webp?v=1" loading="lazy" alt=""></span>
       <span><strong>Катя и Барни</strong><span class="join-quote">«Я взяла кофе, и мы с Барни просто гуляли. Он не тянул поводок»</span><span class="join-playback">Смотреть · 2:46</span></span>
      </button>
-     <button type="button" class="join-review" aria-haspopup="dialog" data-video="./assets/join/review-emira.mp4?v=1" data-title="Эмира и Бьёрн" data-chapters="0|С чего начали;59.74|Через месяц">
+     <button type="button" class="join-review" aria-haspopup="dialog" data-video="./assets/join/review-emira-mobile.mp4?v=2" data-original="./assets/join/review-emira.mp4?v=1" data-title="Эмира и Бьёрн" data-chapters="0|С чего начали;59.74|Через месяц">
       <span class="join-round"><img src="./assets/join/review-emira.webp?v=1" loading="lazy" alt=""></span>
       <span><strong>Эмира и Бьёрн</strong><span class="join-quote">«Он просто лежит. Он не суетится, он не бегает туда-сюда»</span><span class="join-playback">Смотреть · 1:58</span></span>
      </button>
-     <button type="button" class="join-review" aria-haspopup="dialog" data-video="./assets/join/review-walks.mp4?v=1" data-title="Внимание на прогулке">
+     <button type="button" class="join-review" aria-haspopup="dialog" data-video="./assets/join/review-walks-mobile.mp4?v=2" data-original="./assets/join/review-walks.mp4?v=1" data-title="Внимание на прогулке">
       <span class="join-round"><img src="./assets/join/review-walks.webp?v=1" loading="lazy" alt=""></span>
       <span><strong>Внимание на прогулке</strong><span class="join-quote">«У меня реально послушная собака, которая смотрит на меня, которая ищет меня»</span><span class="join-playback">Смотреть · 1:39</span></span>
      </button>
-     <button type="button" class="join-review" aria-haspopup="dialog" data-video="./assets/join/review-training.mp4?v=1" data-title="Щенок спаниеля" data-portrait>
+     <button type="button" class="join-review" aria-haspopup="dialog" data-video="./assets/join/review-training-mobile.mp4?v=2" data-original="./assets/join/review-training.mp4?v=1" data-title="Щенок спаниеля" data-portrait>
       <span class="join-round"><img src="./assets/join/review-training.webp?v=1" loading="lazy" alt=""></span>
       <span><strong>Кокер-спаниель, 4 месяца</strong><span class="join-quote">«Она перестала кусать ноги и руки»</span><span class="join-playback">Смотреть · 2:11</span></span>
      </button>
@@ -189,6 +189,7 @@
   </div>
   <div class="join-player">
    <video controls playsinline preload="none"></video>
+   <span class="join-loading" role="status" hidden></span>
    <svg class="join-cue" aria-hidden="true" viewBox="0 0 360 432">
     <path class="join-ring" pathLength="1" transform="translate(-14 0)" d="M237 210C273 206 285 237 269 260C249 286 208 273 206 242C204 219 226 207 250 209"/>
     <path class="join-leader" pathLength="1" d="M86 198Q114 227 184 233M176 226L186 233L175 240"/>
@@ -196,6 +197,10 @@
    </svg>
   </div>
   <div class="join-chapters" role="group" aria-label="Части отзыва" hidden></div>
+  <div class="join-video-actions">
+   <button type="button" class="join-retry" hidden>Повторить</button>
+   <a class="join-external" target="_blank" rel="noopener noreferrer" hidden>Открыть отдельно</a>
+  </div>
   <p role="status"></p>
  </dialog>
 </div>

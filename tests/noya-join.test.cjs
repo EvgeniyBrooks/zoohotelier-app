@@ -113,11 +113,15 @@ test('the guest offer opens with a muted introduction and loads the full version
   assert.match(page,/data-video="\.\/assets\/join\/podcast\.mp4/);
   assert.doesNotMatch(page,/youtu\.be|youtube\.com|<video[^>]+ src=/);
   assert.equal((page.match(/class="join-review"/g)||[]).length,4);
+  const reviews = [...page.matchAll(/data-video="([^"]+-mobile\.mp4[^"]*)" data-original="([^"]+)"/g)];
+  assert.equal(reviews.length,4);
+  for(const [,small,original] of reviews)assert.equal(small.split('?')[0].replace('-mobile',''),original.split('?')[0]);
+  assert.match(page,/class="join-external" target="_blank" rel="noopener noreferrer"/);
   const assets = [...page.matchAll(/"\.\/assets\/join\/([\w-]+\.(?:mp4|webp))\?v=\d+"/g)].map(m=>m[1]);
   const manifest=require('../lib/noya-join-media.json');
   assert.deepEqual([...new Set(assets)].sort(), Object.keys(manifest).sort());
   for(const file of assets){
     assert.match(manifest[file],/^noya-join-[a-f0-9]{12}-[a-z-]+\.(webp|mp4)$/);
-    if(file.endsWith('.mp4'))assert.ok(assets.includes(file.replace('.mp4','.webp'))||file==='about.mp4');
+    if(file.endsWith('.mp4'))assert.ok(assets.includes(file.replace('-mobile','').replace('.mp4','.webp'))||file==='about.mp4');
   }
 });

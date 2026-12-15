@@ -51,11 +51,23 @@ test('only the invitation media manifest is served from storage, with range supp
     if(original===undefined) delete process.env.NOYA_JOIN_MEDIA_DIR;
     else process.env.NOYA_JOIN_MEDIA_DIR=original;
     fs.unlinkSync(path.join(dir,manifest['intro.mp4']));
+    fs.unlinkSync(path.join(dir,manifest['review-emira-mobile.mp4']));
     fs.rmdirSync(dir);
   });
   const bytes=Buffer.alloc(1400);
   bytes.write('ftyp',4);
   fs.writeFileSync(path.join(dir,manifest['intro.mp4']),bytes);
+  const review=Buffer.alloc(528000,1);
+  fs.writeFileSync(path.join(dir,manifest['review-emira-mobile.mp4']),review);
+  const reviewUrl=origin+'/assets/join/review-emira-mobile.mp4?v=2';
+  const first=await fetch(reviewUrl,{headers:{Range:'bytes=0-'}});
+  const rest=await fetch(reviewUrl,{headers:{Range:'bytes=393216-'}});
+  assert.equal(first.headers.get('content-range'),'bytes 0-393215/528000');
+  assert.equal(rest.headers.get('content-range'),'bytes 393216-527999/528000');
+  assert.deepEqual(Buffer.concat([Buffer.from(await first.arrayBuffer()),Buffer.from(await rest.arrayBuffer())]),review);
+  const full=await fetch(reviewUrl);
+  assert.equal(full.status,200);
+  assert.deepEqual(Buffer.from(await full.arrayBuffer()),review);
   for(const uri of ['/assets/join/unknown.mp4','/assets/join/__proto__','/assets/join/..%2Fnoya-support%2Fintro.mp4','/data/'+manifest['intro.mp4']]){
     assert.equal((await fetch(origin+uri)).status,404,uri);
   }

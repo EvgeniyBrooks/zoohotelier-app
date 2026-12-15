@@ -632,3 +632,38 @@ h1,h2,h3 { font-family: Oswald,Impact,"Arial Narrow",sans-serif; text-transform:
 @media (prefers-reduced-motion:reduce) {
   #noya-payment-redirect *, #noya-payment-redirect *::before, #noya-payment-redirect *::after { animation: none !important; transition: none !important; }
 }
+
+/* Keep the controls available during a slow start or a network interruption. */
+#join-viewer video { object-fit: contain; }
+#join-viewer .join-loading {
+  position: absolute;
+  inset: auto 12px min(66px,30%) 12px;
+  margin: auto;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  border-radius: 12px;
+  padding: 8px 13px;
+  background: #101010db;
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+#join-viewer .join-video-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#join-viewer .join-video-actions :is(button,a) {
+  min-height: 44px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--neon);
+}
+#join-viewer .join-video-actions button { text-decoration: underline; text-underline-offset: 4px; }
+#join-viewer .join-external::after { content: '↗'; margin-left: 5px; }
