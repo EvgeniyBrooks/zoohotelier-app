@@ -57,7 +57,7 @@
     
   </div></div>`;
   document.body.append(dialog);
-  window.NoyaDogAssessment?.mountQueue(dialog.querySelector('#account-assessment-panel'));
+  let assessmentMounted = false;
 
   const byId = id => document.getElementById(id);
   const rail = byId('account-reward-rail');
@@ -293,6 +293,10 @@
   dialog.noyaGoBack = backAccount;
   function openAccount(event) {
     if (isOpen) return;
+    if (!assessmentMounted && window.NoyaDogAssessment) {
+      window.NoyaDogAssessment.mountQueue(dialog.querySelector('#account-assessment-panel'));
+      assessmentMounted = true;
+    }
     opener = event?.currentTarget || document.activeElement;
     previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';isOpen = true;
@@ -356,5 +360,6 @@
   window.addEventListener('resize', updateRailButtons);
   try {window.Telegram?.WebApp?.ready?.();} catch (_) {}
   render();
-  loadAccount();
+  if (window.noyaAccessReady) window.noyaAccessReady.then(() => loadAccount());
+  else loadAccount();
 })();

@@ -26,6 +26,52 @@ test('paid first-time member opens club without checkout, unpaid member reaches 
   else{assert.equal(redirects.length,0);assert.ok(!calls.includes('/api/club-checkout'));await document.getElementById('noya-payment-open').listeners.click();assert.deepEqual(redirects,['https://merchant.payform.ru/test']);assert.equal(document.getElementById('noya-payment-open').hidden,false);}
  }
 });
+function entryWithNetwork(network){
+ const document=dom(),calls=[],window={Telegram:{WebApp:{initData:'fixture'}}};
+ const fetch=async(url,options)=>{calls.push(url);return network(calls.length,options,url);};
+ const setTimeout=(fn,ms)=>{if(ms===450)queueMicrotask(fn);else if(ms===8000||ms===18000)setImmediate(fn);};
+ const ctx=vm.createContext({document,window,location:{search:''},URLSearchParams,AbortController,setTimeout,clearTimeout(){},fetch});
+ vm.runInContext(part(club,'async function setupNoyaBilling(){','setupNoyaBilling();'),ctx);
+ const start=ctx.setupNoyaBilling();
+ return {calls,document,window,start,gate:document.getElementById('noya-payment-redirect'),retry:document.getElementById('noya-payment-retry')};
+}
+const stalled=signal=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason)));
+test('entry recovers once from a stalled response, body, network error or gateway outage',async()=>{
+ for(const first of [s=>stalled(s),s=>({ok:true,json:()=>stalled(s)}),()=>{throw new TypeError('offline')},()=>({status:503})]){
+  const entry=entryWithNetwork((n,{signal})=>n===1?first(signal):{ok:true,json:async()=>({paidActive:true})});
+  let loaded=0;
+  entry.window.noyaAccessReady.then(()=>loaded++);
+  assert.equal(loaded,0);
+  await entry.start;
+  assert.deepEqual(entry.calls,['/api/club-trial','/api/club-trial']);
+  assert.equal(entry.gate.hidden,true);
+  assert.equal(loaded,1);
+  assert.equal(entry.retry.hidden,true);
+ }
+});
+test('persistent outage keeps the gate closed and a manual retry can still enter',async()=>{
+ const entry=entryWithNetwork((n,{signal})=>n<3?stalled(signal):{ok:true,json:async()=>({paidActive:true})});
+ await entry.start;
+ assert.equal(entry.calls.length,2);
+ assert.equal(entry.gate.hidden,false);
+ assert.equal(entry.retry.hidden,false);
+ assert.equal(entry.document.getElementById('noya-payment-open').hidden,true);
+ await entry.retry.listeners.click();
+ assert.equal(entry.gate.hidden,true);
+ assert.equal(entry.calls.length,3);
+});
+test('invalid Telegram credentials are not retried and an optional demo timeout cannot undo admin entry',async()=>{
+ const denied=entryWithNetwork(()=>({status:401}));
+ await denied.start;
+ assert.equal(denied.calls.length,1);
+ assert.equal(denied.gate.hidden,false);
+ assert.match(denied.document.getElementById('noya-payment-state').textContent,/Telegram/);
+ const admin=entryWithNetwork(n=>{if(n===2)throw Object.assign(Error(),{name:'AbortError'});return {ok:true,json:async()=>({adminPreview:true})};});
+ await admin.start;
+ assert.equal(await admin.window.noyaAccessReady,true);
+ assert.equal(admin.gate.hidden,true);
+ assert.equal(admin.retry.hidden,true);
+});
 test('new dog owner and diagnosed dog with no published route get useful next steps',()=>{
  const document=dom(),cards=[];
  const context=vm.createContext({document,clubDiagnostics:[],clubDogs:[],clubLessonCache:[],routeTopicLabels:{attention:'Внимание'},routeProgress:new Map(),updateRouteCard:(...v)=>cards.push(v)});

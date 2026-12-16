@@ -16,13 +16,13 @@ module.exports=async(req,res)=>{
   const raw=req.method==='POST'?req.body?.initData:req.headers['x-telegram-init-data'];
   const user=verifyTelegram(raw,process.env.NOYA_TELEGRAM_BOT_TOKEN);
   if(req.method==='POST')return reply(res,403,{error:'Бесплатные приглашения отключены'});
-  const student=(await db('students?select=id&telegram_id=eq.'+encodeURIComponent(user.id)+'&limit=1'))[0]?.id;
   if(req.method==='GET'){
    // Admin preview is based exclusively on verified Telegram initData and the
    // server-owned admins table, never an ID or role supplied by the client.
    const [admins,subs]=await Promise.all([
     db('admins?select=id&telegram_id=eq.'+encodeURIComponent(user.id)+'&limit=1'),
-    student?db('noya_verified_club_subscriptions?select=status,start_date,end_date,gift_campaign_id&student_id=eq.'+student+'&status=eq.active&limit=20'):Promise.resolve([])
+    db('students?select=id&telegram_id=eq.'+encodeURIComponent(user.id)+'&limit=1').then(([student])=>
+     student?.id?db('noya_verified_club_subscriptions?select=status,start_date,end_date,gift_campaign_id&student_id=eq.'+student.id+'&status=eq.active&limit=20'):[])
    ]);
    const adminPreview=admins.length>0;
    const now=Date.now();

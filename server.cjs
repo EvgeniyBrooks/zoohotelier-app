@@ -154,6 +154,14 @@ async function serveApi(req,res,pathname,url) {
   if(alias)url.searchParams.set(alias[1],alias[2]);
   req.query=Object.fromEntries(url.searchParams);
   req.originalUrl=req.url;
+  if(req.method==='GET' && (pathname==='/api/club-trial' ||
+      (pathname==='/api/club-checkout' && req.query.status==='1') ||
+      (pathname==='/api/club-diagnostic' && req.query.account==='1'))){
+    const started=Date.now();
+    // Fixed labels only. No Telegram data, URL, identifiers or response payload.
+    res.once('close',()=>console.log('NOYA access',pathname,
+      res.writableFinished?res.statusCode:'disconnected',Date.now()-started+'ms'));
+  }
   res.setHeader('Cache-Control','private, no-store');
   if(!['GET','HEAD'].includes(req.method))await prepareBody(req);
   const isReferralClaim=endpoint==='club-shop'&&req.body?.action==='referral_claim';
