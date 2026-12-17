@@ -1724,6 +1724,8 @@ const REWARD_CONTENT = [
   }
 ];
 function verify(initData){
+ const member=require('../lib/noya-browser.cjs').browserUser(initData);
+ if(member)return member;
   if(typeof initData!=="string"||initData.length>8192)throw Object.assign(new Error("Invalid Telegram data"),{status:401});
   const p=new URLSearchParams(initData),hash=p.get("hash"),stamp=Number(p.get("auth_date"));
   if(!hash||!/^[a-f0-9]{64}$/i.test(hash)||!Number.isFinite(stamp)||Math.abs(Date.now()/1000-stamp)>86400)throw Object.assign(new Error("Telegram authorization expired"),{status:401});

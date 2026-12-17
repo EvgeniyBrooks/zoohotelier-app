@@ -9,6 +9,7 @@ const zlib = require('node:zlib');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 
+const browser=require('./lib/noya-browser.cjs');
 const ROOT = __dirname;
 // A stable, non-secret build fingerprint lets a health probe see the switch.
 const SERVER_BUILD = require('node:crypto').createHash('sha256')
@@ -19,7 +20,7 @@ const MAX_JSON_BYTES = 1024 * 1024;
 const MAX_WEBHOOK_BYTES = 120000;
 const JOIN_MEDIA = require('./lib/noya-join-media.json');
 const PUBLIC_PAGES = new Set([
-  'join.html',
+  'login.html','join.html',
   'index.html','club.html','club-demo.html','club-admin.html',
   'course-live.html','shop.html','club-terms.html','about.html',
   'community-rules.html','faq.html','policies.html','privacy.html',
@@ -164,6 +165,7 @@ async function serveApi(req,res,pathname,url) {
   }
   res.setHeader('Cache-Control','private, no-store');
   if(!['GET','HEAD'].includes(req.method))await prepareBody(req);
+  if(!await browser.attach(req,endpoint))return json(res,401,{error:'Browser session expired'});
   const isReferralClaim=endpoint==='club-shop'&&req.body?.action==='referral_claim';
   if(welcome.config()&&(WELCOME_PROTECTED.has(endpoint)||pathname==='/api/club-reward-pdf')&&!isReferralClaim){
     let who;
@@ -264,6 +266,18 @@ const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url||'/', 'http://localhost');
     const pathname=url.pathname;
+    if(pathname==='/api/browser-session'){
+      if(req.method==='POST'){
+        const body=await readBody(req,1024);
+        try{req.body=JSON.parse(body);}catch{return json(res,400,{error:'Invalid request'});}
+      }
+      return await browser.session(req,res);
+    }
+    if(pathname==='/login'||pathname==='/login.html'){
+      res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+      res.setHeader('Referrer-Policy','no-referrer');
+      return await serveStatic(req,res,'/login.html');
+    }
     if(pathname==='/healthz'){
       res.setHeader('X-Noya-Build',SERVER_BUILD);
       return json(res,200,{ok:true,service:'noya-club'});

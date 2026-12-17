@@ -2,7 +2,7 @@
 'use strict';
 const root=document,api='/api/club-journey';
 const byId=id=>root.getElementById(id);
-const init=()=>window.Telegram?.WebApp?.initData||'';
+const init=()=>(window.Telegram?.WebApp?.initData||window.noyaBrowser)||'';
 const params=new URLSearchParams(location.search);
 let data={dogs:[],journeys:[],diary:[],submissions:[],reviewEnabled:false,courseAccess:false},lessonData=[],busy=false;
 const feedbackNames={submitted:'Ожидает проверки',uploading:'Видео загружается',approved:'Проверено ✓',needs_changes:'Нужна доработка',cancelled:'Отменено'};

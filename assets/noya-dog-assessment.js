@@ -1,6 +1,6 @@
 (function (schema) {
  if (typeof module==='object' && module.exports) {module.exports=schema;return;}
- const initData=()=>window.Telegram?.WebApp?.initData;
+ const initData=()=>(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  const element=(tag,text)=>{const node=document.createElement(tag);if(text)node.textContent=text;return node;};
  async function request(action,values,test=false) {
   const options={cache:'no-store',headers:{'x-telegram-init-data':initData()}};

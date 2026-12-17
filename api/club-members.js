@@ -1,3 +1,4 @@
+import browser from '../lib/noya-browser.cjs';
 import crypto from 'node:crypto';
 import ranking from '../lib/noya-member-ranking.cjs';
 
@@ -6,6 +7,8 @@ const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const BOT = process.env.NOYA_TELEGRAM_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
 function error(status, message) { return Object.assign(new Error(message), {status}); }
 function validate(initData) {
+ const member=browser.browserUser(initData);
+ if(member)return member;
   if(typeof initData !== 'string' || !BOT) throw error(401,'Открой NOYA CLUB через Telegram');
   const params = new URLSearchParams(initData);
   const hash = params.get('hash');

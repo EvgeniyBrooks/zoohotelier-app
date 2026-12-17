@@ -2,6 +2,8 @@
 const crypto=require('node:crypto');
 function fail(status,message){return Object.assign(new Error(message),{status})}
 function verifyTelegram(initData){
+ const member=require('../lib/noya-browser.cjs').browserUser(initData);
+ if(member)return String(member.id);
  if(typeof initData!=='string'||initData.length>8192)throw fail(401,'Telegram authorization required');
  const p=new URLSearchParams(initData);
  const hash=p.get('hash'),date=Number(p.get('auth_date'));

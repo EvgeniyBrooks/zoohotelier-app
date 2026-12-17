@@ -1,11 +1,55 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050505"><title>NOYA CLUB by Brooks</title><script src="./assets/noya-entry.js?v=3"></script><script src="./assets/telegram-web-app.js?v=20261123"></script>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050505"><title>NOYA CLUB by Brooks</title><link rel="preload" href="./assets/telegram-web-app.js?v=20261123" as="script">
+<style>
+body{margin:0;background:#101110}
+#noya-boot{position:fixed;inset:0;z-index:20000;display:grid;place-content:center;text-align:center;padding:24px;background:#101110;color:white;font:16px/1.45 system-ui,sans-serif}
+#noya-boot b{font:1000 36px Arial,sans-serif;letter-spacing:-1.5px;color:#f5fa45}
+#noya-boot p{margin:10px auto 18px;max-width:320px;color:#ddd}
+#noya-boot a{display:block;margin:10px auto;text-align:center;padding:13px 18px;color:#101110;background:#f5fa45;border-radius:13px;text-decoration:none;font-weight:700}
+#noya-boot a+a{background:#282828;color:white}
+</style>
+</head><body class="noya-guided-home">
+<div id="noya-boot" role="status"><b>NOYA CLUB</b><p>Открываем клуб…</p>
+<div hidden><a href="/login">Войти в браузере</a><a href="#" id="noya-reload">Загрузить заново</a></div></div>
+<script>
+(()=>{
+ const boot=document.getElementById('noya-boot');
+ const retry=document.getElementById('noya-reload');
+ retry.onclick=e=>{e.preventDefault();location.reload()};
+ setTimeout(()=>{
+  if(!boot.isConnected)return;
+  boot.querySelector('p').textContent='Загрузка затянулась. Попробуй ещё раз или открой страницу входа в Safari или Chrome.';
+  boot.querySelector('div').hidden=false;
+ },8000);
+ try{window.TelegramWebviewProxy?.postEvent('web_app_ready','null')}catch{}
+})();
+</script>
+<script src="./assets/noya-entry.js?v=3"></script><script src="./assets/telegram-web-app.js?v=20261123"></script><script>
+try{
+ const mode=document.cookie.match(/(?:^|; *)__Host-noya-mode=([a-f0-9]{32})(?:;|$)/);
+ if(mode&&!window.Telegram?.WebApp?.initData){
+  window.noyaBrowser='browser:'+mode[1];
+  window.addEventListener('pageshow',event=>{
+   if(event.persisted&&!document.cookie.split('; ').includes('__Host-noya-mode='+mode[1]))location.replace('/login?expired');
+  });
+ }
+}catch{}
+</script><script>
+try{window.Telegram?.WebApp?.ready?.()}catch{}
+(()=>{
+ const init=window.Telegram?.WebApp?.initData||window.noyaBrowser;
+ if(!init||!location.search.includes('view=cabinet')||/[?&]ref=/.test(location.search))return;
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
+ window.noyaFirstAccess=fetch('/api/club-trial',{headers:{'x-telegram-init-data':init},cache:'no-store',signal:abort.signal})
+  .then(async r=>{if(!r.ok)return r;const data=await r.json();return {ok:true,json:async()=>data};}).catch(()=>null).finally(()=>clearTimeout(timer));
+})();
+</script>
 <style>@font-face{font-family:Oswald;font-style:normal;font-weight:500 700;font-display:swap;src:url('./assets/oswald.ttf?v=20261123') format('truetype')}</style>
 <style>
 :root{color-scheme:dark;--bg:#050505;--panel:#151515;--line:#353535;--accent:#f5fa45;--text:#f7f7f7;--muted:#a7a7a7}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}button,a{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}main{max-width:590px;margin:0 auto;padding:24px 20px calc(115px + env(safe-area-inset-bottom))}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}.logo{font:700 clamp(36px,10vw,53px)/1 Oswald,Impact,sans-serif;letter-spacing:-.5px;color:var(--accent)}.by{font-size:11px;letter-spacing:2px;margin-top:4px}.profile{width:46px;height:46px;border-radius:50%;border:1px solid #747474;background:#151515;display:grid;place-items:center;font:600 22px Oswald;color:var(--accent)}.eyebrow{font-size:12px;font-weight:800;letter-spacing:1.7px;text-transform:uppercase;color:var(--accent)}h1,h2,h3{font-family:Oswald,Impact,"Arial Narrow",sans-serif;text-transform:uppercase;line-height:1.1}h1{font-size:clamp(37px,9vw,51px);margin:7px 0 14px}h2{font-size:31px;margin:0 0 14px}h3{font-size:24px;margin:0 0 8px}p{color:var(--muted);margin:0 0 16px}.section{margin-top:31px}.home-start{margin-top:12px}.home-start .tiles{margin-bottom:4px}.noya-material-folders{margin-top:21px}.noya-material-label{color:#f5fa45;font-size:11px;font-weight:850;letter-spacing:1.4px;margin:0 0 10px}.noya-material-folder{display:flex;align-items:center;gap:13px;border:1px solid #3b3b3b;border-radius:18px;padding:16px 14px;background:#171717;color:#fff;min-height:89px}.noya-material-folder:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.noya-folder-icon{width:48px;height:48px;flex:none;display:grid;place-items:center;border:1px solid #b0b83c;border-radius:14px;color:var(--accent);font-size:26px}.noya-folder-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.noya-folder-info strong{font:700 22px/1.12 Oswald,Impact,sans-serif}.noya-folder-info small{font:12px/1.4 system-ui,sans-serif;color:#aaa}.noya-folder-arrow{font-size:26px;color:var(--accent);padding:0 2px}.attention-course-card{background:var(--accent);color:#111;border-radius:22px;padding:22px 21px 24px;margin:0 0 8px}.attention-course-card h2{font:700 clamp(28px,7.1vw,38px)/1.03 Oswald,Impact,'Arial Narrow',sans-serif;letter-spacing:.1px;color:#111;margin:7px 0 25px}.attention-course-actions{display:flex;align-items:stretch;gap:10px;min-height:54px}.attention-course-count{border:3px solid #b5bc40;border-radius:20px;display:flex;align-items:center;justify-content:center;white-space:nowrap;font:700 clamp(16px,4vw,19px) Oswald,Impact,sans-serif;padding:8px 12px;min-width:97px}.attention-course-link{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:1;min-width:0;background:#111;color:var(--accent);border-radius:16px;padding:12px 16px;text-decoration:none;font-size:14px;font-weight:800}.attention-course-link span{font-size:23px;line-height:1}.attention-course-link:focus-visible{outline:3px solid #111;outline-offset:3px}.cta{display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;border-radius:14px;padding:15px 17px;background:#111;color:var(--accent);font-weight:750;width:100%;text-align:left}.cta .arrow{font-size:23px}.card{border:1px solid var(--line);border-radius:20px;background:var(--panel);padding:19px;margin-bottom:14px}.card p{font-size:14px}.card .label{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:1px}.card .button{margin-top:15px}.button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 16px;background:var(--accent);color:#111;border:0;border-radius:12px;font-weight:750;text-decoration:none}.button.secondary{background:#252525;color:var(--text);border:1px solid #494949}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tile{min-height:142px;background:#171717;border:1px solid #3d3d3d;border-radius:17px;padding:17px;display:flex;flex-direction:column;justify-content:space-between}.tile .glyph{font-size:28px;color:var(--accent)}.tile strong{font:600 23px/1.1 Oswald,sans-serif}.tile small{font-size:12px;color:var(--muted)}.tile.inactive{opacity:.68}.notice{border:1px solid var(--line);border-radius:15px;padding:17px;background:#111}.notice strong{display:block;margin-bottom:6px}.notice p{margin:0;font-size:13px}.tabs{display:flex;gap:10px;border-bottom:1px solid #444;margin:12px 0 20px}.tab{border:0;background:none;color:#aaa;padding:12px 8px;font-weight:600;flex:1;border-bottom:3px solid transparent}.tab[aria-selected=true]{border-color:var(--accent);color:var(--text)}.empty{border:1px dashed #4b4b4b;border-radius:16px;padding:30px 20px;text-align:center;color:var(--muted)}.empty h3{color:var(--text)}.noya-avatar{width:58px;height:58px;border:3px solid var(--accent);border-radius:50%;object-fit:cover;object-position:center;flex-shrink:0}.noya-avatar-small{width:42px;height:42px;border:2px solid var(--accent);border-radius:50%;object-fit:cover}.noya-intro{display:flex;align-items:center;gap:14px;margin:12px 0 20px}.ai-message{padding:13px 15px;border-radius:16px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}.ai-message.user{background:#333;color:white;margin-left:15%}.ai-message.assistant{background:#1d1d1d;border:1px solid #444;margin-right:12%}.ai-composer{display:flex;gap:8px;margin-top:16px}.ai-composer textarea{min-height:50px;max-height:130px;resize:vertical;flex:1;min-width:0;background:#1a1a1a;border:1px solid #555;border-radius:12px;color:white;padding:12px;font:inherit}.ai-composer button{background:var(--accent);color:#111;border:0;border-radius:12px;padding:10px 15px;font-weight:700}.ai-suggestions{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.ai-suggestions button{border:1px solid #666;border-radius:20px;background:#222;color:#eee;padding:8px 12px;font-size:13px}.screen[hidden],.panel[hidden]{display:none!important}.route-select{width:100%;padding:13px;background:#171717;color:white;border:1px solid #555;border-radius:11px;margin:10px 0 15px}.route-topic{border:1px solid #393939;border-radius:16px;padding:17px;margin:12px 0;background:#151515}.route-topic h3{margin:5px 0 8px}.route-topic .route-count{color:var(--accent);font-size:12px;font-weight:700}.route-lesson{border-top:1px solid #393939;padding:12px 0;display:flex;justify-content:space-between;gap:12px;align-items:center}.route-lesson button{background:var(--accent);color:#111;border:0;border-radius:9px;padding:9px 12px;font-weight:700}.route-lesson small{display:block;color:#aaa}.bottom{position:fixed;z-index:10;bottom:calc(13px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(calc(100% - 26px),560px);display:flex;justify-content:space-between;padding:8px 5px;background:#171717;border:1px solid #303030;border-radius:26px;box-shadow:0 10px 32px #000b}.nav{background:none;color:#bdbdbd;border:0;border-radius:19px;padding:10px 0 8px;display:flex;flex:1 1 0;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;font-size:11px;text-decoration:none}.nav .ico{font-size:24px;line-height:1.3}.nav[aria-current=page]{background:#090909;color:var(--accent)}.counter{font:600 42px Oswald;color:var(--accent)}.foot{font-size:12px;color:#777;text-align:center;margin-top:34px}@media(max-width:355px){.tile{padding:12px;min-height:130px}.tile strong{font-size:20px}.nav{font-size:10px}}</style><link rel="stylesheet" href="./assets/club-account.css?v=7"><script src="./assets/club-rewards-catalog.js?v=13" defer></script>
-<script src="./assets/noya-dog-assessment.js?v=3" defer></script>
-<script src="./assets/club-reward-reader.js?v=13" defer></script>
-<script src="./assets/club-account.js?v=18" defer></script><style>
+<script src="./assets/noya-dog-assessment.js?v=4" defer></script>
+<script src="./assets/club-reward-reader.js?v=14" defer></script>
+<script src="./assets/club-account.js?v=19" defer></script><style>
 html.noya-payment-checking body>main{visibility:hidden!important;pointer-events:none!important}
 #noya-payment-redirect{position:fixed;z-index:9999;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;background:#050505;color:#f5fa45;text-align:center;padding:24px;font-family:system-ui,-apple-system,sans-serif}
 #noya-payment-redirect[hidden]{display:none!important}
@@ -100,7 +144,7 @@ html.noya-payment-checking body>main{visibility:hidden!important;pointer-events:
 .noya-library-extra summary{cursor:pointer;color:#f5fa45;font-size:13px;font-weight:800;margin-bottom:15px}
 .noya-library-extra[open]{padding-bottom:15px}
 @media(max-width:380px){.noya-library-thumb{width:90px;flex-basis:90px;height:68px}.noya-library-tabs .tab{font-size:11px}.noya-library-completed{padding:7px;font-size:9px}}
-</style><script src="./assets/noya-library.js?v=6" defer></script><script src="./assets/noya-material-downloads.js?v=2" defer></script><style>
+</style><script src="./assets/noya-library.js?v=7" defer></script><script src="./assets/noya-material-downloads.js?v=3" defer></script><style>
 /* Member discovery and opt-in profiles */
 .noya-member-top{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-bottom:8px}
 .noya-member-top .eyebrow{font-size:10px;letter-spacing:.8px}
@@ -155,7 +199,7 @@ html.noya-payment-checking body>main{visibility:hidden!important;pointer-events:
 .noya-member-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
 .noya-member-primary,.noya-member-secondary{flex:1;min-width:130px;text-align:center;text-decoration:none;font-size:13px;font-weight:850;border-radius:12px;padding:12px;border:0;cursor:pointer}
 .noya-member-primary{background:#f5fa45;color:#111}.noya-member-secondary{background:#343434;color:#fff}
-</style><script src="./assets/noya-russian-cities.js" defer></script><script src="./assets/noya-members.js?v=13" defer></script><style>
+</style><script src="./assets/noya-russian-cities.js" defer></script><script src="./assets/noya-members.js?v=14" defer></script><style>
 .noya-member-titlebar{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:10px 0 20px}
 .noya-member-titlebar h1{margin:0;min-width:0;font:700 clamp(27px,7.1vw,42px)/1 Oswald,Impact,sans-serif;letter-spacing:-.7px}
 .noya-member-titlebar h1 span{color:#f5fa45}
@@ -198,11 +242,12 @@ html.noya-payment-checking body>main{visibility:hidden!important;pointer-events:
 .noya-first-detail{font-size:11px;color:#acb18f;margin:0 0 16px}
 .noya-first-action{display:inline-flex;min-height:44px;align-items:center;justify-content:center;border-radius:13px;padding:11px 17px;background:#f5fa45;color:#111;font-size:13px;font-weight:850}
 body.noya-guided-home #noya-next-route{display:none!important}
-</style><link rel="stylesheet" href="./assets/noya-bonuses.css?v=2"><script src="./assets/noya-bonuses.js?v=3" defer></script></head><body class="noya-guided-home">
+</style><link rel="stylesheet" href="./assets/noya-bonuses.css?v=2"><script src="./assets/noya-bonuses.js?v=4" defer></script>
 <div id="noya-payment-redirect" role="status" aria-live="polite">
  <div class="noya-waiting" aria-hidden="true"></div>
  <span id="noya-payment-state">Проверяем доступ…</span>
  <a id="noya-telegram-open" class="button" href="https://t.me/NoyaClubBrooksBot?startapp" hidden>Открыть в Telegram</a>
+ <a href="/login" id="browser-entry" class="button secondary" hidden>Войти в браузере по коду</a>
  <div id="noya-personal" hidden><strong id="noya-greeting"></strong><figure><img alt="NOYA CLUB by brooks" src="./assets/noya-member.webp?v=1" loading="lazy"><figcaption><bdi id="noya-handle"></bdi><span id="noya-holder"></span></figcaption></figure></div>
  <button type="button" id="noya-payment-open" hidden>Оплатить 2 900 ₽ в месяц</button>
  <a id="noya-invite" href="https://youtu.be/IDz7tJmcL_Q" target="_blank" rel="noopener noreferrer" hidden>▷　Смотреть видеоприглашение</a>
@@ -233,6 +278,18 @@ body.noya-guided-home #noya-next-route{display:none!important}
 (()=>{
  const tg=window.Telegram?.WebApp,button=document.getElementById('home-shortcut'),help=document.getElementById('home-shortcut-help');
  const hint=text=>{help.textContent=text;help.hidden=false;};
+ if(window.noyaBrowser){
+  button.textContent='Выйти из браузера';
+  button.onclick=async()=>{
+   button.disabled=true;
+   try{
+    const response=await fetch('/api/browser-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'}),signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw Error();
+    location.replace('/login');
+   }catch{button.disabled=false;hint('Не удалось выйти. Проверь соединение и повтори.');}
+  };
+  return;
+ }
  const installed=()=>{button.textContent='✓ NOYA CLUB на главном экране';button.disabled=true;};
  const fallback=()=>hint('Открой @NoyaClubBrooksBot в Telegram на телефоне и нажми «Личный кабинет». Если пункт добавления недоступен, обнови Telegram.');
  let supported=Boolean(tg?.initData && tg.isVersionAtLeast?.('8.0') && typeof tg.addToHomeScreen==='function');
@@ -261,14 +318,14 @@ body.noya-guided-home #noya-next-route{display:none!important}
  </div>
 </div>
 <article class="noya-training-card" aria-label="Виды наказания и поощрения">
- <img src="./assets/noya-training-four-principles.jpg" width="1672" height="941" alt="4 принципа поощрения и наказания. Как правильно использовать поощрение и наказание" decoding="async">
+ <img loading="lazy" src="./assets/noya-training-four-principles.jpg" width="1672" height="941" alt="4 принципа поощрения и наказания. Как правильно использовать поощрение и наказание" decoding="async">
  <div class="attention-course-actions">
   <span class="attention-course-count" id="noya-training-folder-progress" aria-label="Загружаем прогресс просмотра">— из —</span>
   <a class="attention-course-link" href="./course-live.html?folder=training">Начать путь <span aria-hidden="true">→</span></a>
  </div>
 </article>
 <article class="noya-training-card" aria-label="Выбор щенка">
- <img src="./assets/noya-puppy-choice.webp" width="1344" height="576" alt="Выбор щенка. Как правильно выбрать щенка при первой встрече" decoding="async">
+ <img loading="lazy" src="./assets/noya-puppy-choice.webp" width="1344" height="576" alt="Выбор щенка. Как правильно выбрать щенка при первой встрече" decoding="async">
  <div class="attention-course-actions">
   <span class="attention-course-count" id="noya-puppy-folder-progress" aria-label="Загружаем прогресс просмотра">— из —</span>
   <a class="attention-course-link" href="./course-live.html?folder=puppy">Начать путь <span aria-hidden="true">→</span></a>
@@ -281,7 +338,7 @@ body.noya-guided-home #noya-next-route{display:none!important}
    <span class="noya-media-folder-frame">
     <span class="noya-media-folder-cover noya-live-folder-cover">
      <span class="noya-media-folder-counter" id="noya-live-folder-progress" aria-label="Загружаем количество просмотренных эфиров">— ИЗ —</span>
-     <img src="./assets/noya-live-folder-cover.webp" alt="" width="480" height="720" decoding="async">
+     <img loading="lazy" src="./assets/noya-live-folder-cover.webp" alt="" width="480" height="720" decoding="async">
      <strong class="noya-media-folder-title">ПРЯМЫЕ ЭФИРЫ</strong>
     </span>
    </span>
@@ -292,8 +349,8 @@ body.noya-guided-home #noya-next-route{display:none!important}
     <span class="noya-media-folder-cover noya-podcast-cover">
      <span class="noya-media-folder-counter" id="noya-podcast-folder-progress" aria-label="Загружаем прогресс подкаста">— ИЗ —</span>
      <span class="noya-podcast-portraits" aria-hidden="true">
-      <span><img src="./assets/noya-podcast-antoine.jpg" alt="" width="1672" height="941" decoding="async"></span>
-      <span><img src="./assets/noya-podcast-antoine.jpg" alt="" width="1672" height="941" decoding="async"></span>
+      <span><img loading="lazy" src="./assets/noya-podcast-antoine.jpg" alt="" width="1672" height="941" decoding="async"></span>
+      <span><img loading="lazy" src="./assets/noya-podcast-antoine.jpg" alt="" width="1672" height="941" decoding="async"></span>
      </span>
      <strong class="noya-media-folder-title">ПОДКАСТ <small class="noya-podcast-guest">Антуан Наджарян</small></strong>
     </span>
@@ -303,7 +360,7 @@ body.noya-guided-home #noya-next-route{display:none!important}
    <span class="noya-media-folder-tab" aria-hidden="true"></span>
    <span class="noya-media-folder-frame">
     <span class="noya-media-folder-cover noya-books-cover">
-     <img src="./assets/noya-materials-cover.webp?v=2" alt="" width="512" height="512" decoding="async">
+     <img loading="lazy" src="./assets/noya-materials-cover.webp?v=2" alt="" width="512" height="512" decoding="async">
      <strong class="noya-media-folder-title">БАЗА МАТЕРИАЛОВ</strong>
     </span>
    </span>
@@ -430,7 +487,7 @@ body.noya-guided-home #noya-next-route{display:none!important}
 <button class="nav" data-screen="members"><span class="ico"><svg viewBox="0 0 26 26" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M16 4a3 3 0 0 1 0 6m3 5a6 6 0 0 1 3 5"/></svg></span><span>Участники</span></button>
 <button class="nav" data-screen="library"><span class="ico"><svg viewBox="0 0 26 26" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="4" height="17" rx="1"/><rect x="9" y="4" width="4" height="17" rx="1"/><path d="m16 4 4-1 4 17-4 1Z"/></svg></span><span>Библиотека</span></button>
 <button class="nav" data-screen="bonuses"><span class="ico"><svg viewBox="0 0 26 26" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/></svg></span><span>Бонусы</span></button>
-</nav><script src="./assets/noya-navigation.js?v=1"></script><script src="./assets/noya-video-actions.js?v=3"></script><script src="./assets/noya-welcome.js?v=2"></script><script>
+</nav><script src="./assets/noya-navigation.js?v=1"></script><script src="./assets/noya-video-actions.js?v=4"></script><script src="./assets/noya-welcome.js?v=2"></script><script>
 let clubLessonCache=[];let dogProgress=new Map();let clubDogs=[];let clubDiagnostics=[];let routeProgress=new Map();
 const screens=[...document.querySelectorAll('.screen')],nav=[...document.querySelectorAll('.nav')];
 const screenTrail=['home'];
@@ -447,6 +504,8 @@ showLinkedScreen();
 async function setupNoyaBilling(){
  let grantAccess;
  window.noyaAccessReady=new Promise(resolve=>{grantAccess=resolve;});
+ document.getElementById('noya-boot')?.remove?.();
+ const browserLink=document.getElementById('browser-entry');
  const billingFetch=(url,options={})=>{
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),12000);
@@ -457,14 +516,18 @@ async function setupNoyaBilling(){
  const retry=document.getElementById('noya-payment-retry');
  const paymentButton=document.getElementById('noya-payment-open');
  const wait=curtain.querySelector('.noya-waiting');
- const initData=window.Telegram?.WebApp?.initData;
+ const initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  // Only the read-only entry checks can be retried. Never replay a checkout or a claim.
  async function readAccess(url,message){
   for(const timeoutMs of [8000,18000]){
    const controller=new AbortController();
    const timer=setTimeout(()=>controller.abort(),timeoutMs);
    try{
-    const response=await fetch(url,{headers:{'x-telegram-init-data':initData},cache:'no-store',signal:controller.signal});
+    const early=url==='/api/club-trial'&&window.noyaFirstAccess;
+    if(early)window.noyaFirstAccess=null;
+    const response=early?await early:await fetch(url,{headers:{'x-telegram-init-data':initData},cache:'no-store',signal:controller.signal});
+    if(!response)throw new TypeError('network');
+    if(response.status===401&&window.noyaBrowser){location.replace('/login?expired');throw Error('Войди в браузере заново.');}
     if(response.ok)return await response.json();
     if(response.status===401)throw Error('Закрой мини-приложение и открой его заново через Telegram.');
     if(response.status!==408&&response.status<500)throw Error(message);
@@ -557,9 +620,9 @@ async function setupNoyaBilling(){
  const referralStart=startParam||new URLSearchParams(location.search).get('tgWebAppStartParam')||'';
  const referralCode=/^[a-f0-9]{24}$/.test(queryReferral||'')?queryReferral:
    /^ref_[a-f0-9]{24}$/.test(referralStart)?referralStart.slice(4):null;
- if(!initData){wait.hidden=true;state.textContent='Войди через Telegram, чтобы открыть свой клуб.';document.getElementById('noya-telegram-open').hidden=false;return;}
+ if(!initData){wait.hidden=true;browserLink.hidden=false;state.textContent='Войди через Telegram или по коду из бота';document.getElementById('noya-telegram-open').hidden=false;return;}
  const begin=async()=>{
-  retry.hidden=true;paymentButton.hidden=true;
+  retry.hidden=true;browserLink.hidden=true;paymentButton.hidden=true;
   wait.hidden=false;state.textContent='Проверяем доступ…';
   try{
    if(referralCode){
@@ -610,6 +673,7 @@ async function setupNoyaBilling(){
     if(t.freeAccess){showFreeAccess();return;}
     if(t.paidActive){hide();return;}
    }
+   if(window.noyaBrowser){wait.hidden=true;state.textContent='Доступ закончился. Проверь подписку в боте NOYA CLUB.';browserLink.hidden=false;return;}
    const config=await readAccess('/api/club-checkout?status=1','Не удалось проверить оплату');
    if(!config.enabled||config.closed){wait.hidden=true;paymentButton.hidden=true;state.textContent='Набор закрыт';return;}
    const profile=await readAccess('/api/club-diagnostic?account=1','Не удалось проверить подписку');
@@ -624,7 +688,7 @@ async function setupNoyaBilling(){
    if(curtain.hidden)return;
    wait.hidden=true;
    state.textContent=error.message||'Не удалось проверить доступ. Попробуй ещё раз.';
-   retry.hidden=false;
+   retry.hidden=false;browserLink.hidden=false;
   }
  };
  retry.addEventListener('click',begin);
@@ -633,7 +697,7 @@ async function setupNoyaBilling(){
 setupNoyaBilling();
 
 async function loadClubProfile(){
- const initData=window.Telegram?.WebApp?.initData;
+ const initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  if(!initData)return;
  try{
   const response=await fetch("/api/club-diagnostic",{headers:{"x-telegram-init-data":initData}});
@@ -663,7 +727,7 @@ let noyaFolderProgressLoading=false;
 async function loadAttentionCourseProgress(){
  const courseIndicator=document.getElementById('attention-course-progress');
  const liveIndicator=document.getElementById('noya-live-folder-progress');
- const initData=window.Telegram?.WebApp?.initData;
+ const initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  if(!initData||noyaFolderProgressLoading)return;
  noyaFolderProgressLoading=true;
  try{
@@ -714,7 +778,7 @@ function setAiAvailability(available,message='НОЯ сейчас недосту
  document.getElementById('ai-greeting').textContent=available?'Привет! Что хочешь узнать о своей собаке?':message;
 }
 async function loadClubLessons(){
- const el=document.getElementById('club-lessons'),initData=window.Telegram?.WebApp?.initData;
+ const el=document.getElementById('club-lessons'),initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  if(!initData){el.textContent='Открой клуб через Telegram, чтобы увидеть свои уроки.';setAiAvailability(false,'Открой NOYA CLUB в Telegram, чтобы общаться с НОЕЙ.');return}
  try{
   const r=await fetch('/api/club-lessons',{headers:{'x-telegram-init-data':initData}});
@@ -743,7 +807,7 @@ async function loadClubLessons(){
 }
 document.getElementById('progress-dog').addEventListener('change',loadDogProgress);
 async function loadDogProgress(){
- const dogId=document.getElementById('progress-dog').value,initData=window.Telegram?.WebApp?.initData;
+ const dogId=document.getElementById('progress-dog').value,initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  dogProgress=new Map();
  if(!dogId||!initData){updateProgressSummary();return}
  try{
@@ -761,7 +825,7 @@ function updateProgressSummary(){
  el.textContent=clubLessonCache.length?'Пройдено '+clubLessonCache.filter(l=>dogProgress.has(l.id)).length+' из '+clubLessonCache.length+' опубликованных уроков':'Уроки клуба готовятся. Начни с НОИ или курса «Управление вниманием».';
 }
 async function setLessonProgress(lessonId,completed,selectedDogId){
- const dogId=selectedDogId||document.getElementById('progress-dog').value,initData=window.Telegram?.WebApp?.initData;
+ const dogId=selectedDogId||document.getElementById('progress-dog').value,initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  if(!dogId){alert('Сначала выбери собаку');return}
  try{
   const r=await fetch('/api/club-progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,dogId,lessonId,completed})});
@@ -778,7 +842,7 @@ async function setLessonProgress(lessonId,completed,selectedDogId){
 const routeTopicLabels={understanding:'ПОНИМАНИЕ ПОВЕДЕНИЯ',attention:'КОНТАКТ И ВНИМАНИЕ',social:'СОЦИАЛИЗАЦИЯ',walks:'ПРОГУЛКИ И ПОВОДОК',home:'ПРАВИЛА ДОМА',emotions:'СПОКОЙСТВИЕ И ЭМОЦИИ',advanced:'РАЗВИТИЕ НАВЫКОВ'};
 document.getElementById('route-dog').addEventListener('change',loadRoute);
 async function loadRoute(){
- const dogId=document.getElementById('route-dog').value,initData=window.Telegram?.WebApp?.initData;
+ const dogId=document.getElementById('route-dog').value,initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  routeProgress=new Map();
  document.getElementById('noya-next-route').hidden=true;
  if(!dogId||!initData){renderRoute();return}
@@ -849,7 +913,7 @@ function renderRoute(){
  });
 }
 async function submitPracticeFeedback(dogId,lessonId,outcome){
- const initData=window.Telegram?.WebApp?.initData;
+ const initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  if(!initData)return;
  try{
   const r=await fetch('/api/club-progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'practice_feedback',initData,dogId,lessonId,outcome})});
@@ -858,7 +922,7 @@ async function submitPracticeFeedback(dogId,lessonId,outcome){
  }catch(e){alert(e.message)}
 }
 async function openClubLesson(id,title){
- const initData=window.Telegram?.WebApp?.initData;
+ const initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  if(!initData)return;
  try{
   const r=await fetch('/api/club-video-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,lessonId:id})});
@@ -903,7 +967,7 @@ function resetAiConversation(){
 }
 document.getElementById('ai-dog').addEventListener('change',resetAiConversation);
 async function loadAiMemory(){
- const initData=window.Telegram?.WebApp?.initData;if(!initData)return;
+ const initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);if(!initData)return;
  try{
   const r=await fetch('/api/club-lessons?memory=1',{headers:{'x-telegram-init-data':initData}});
   if(!r.ok)return;
@@ -913,7 +977,7 @@ async function loadAiMemory(){
  }catch(e){document.getElementById('ai-memory-status').textContent='Не удалось загрузить настройку памяти.'}
 }
 document.getElementById('ai-memory-optin').addEventListener('change',async e=>{
- const enabled=e.target.checked,initData=window.Telegram?.WebApp?.initData;
+ const enabled=e.target.checked,initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  if(!initData){e.target.checked=!enabled;return}
  if(!enabled&&!confirm('Отключить память и удалить сохранённые диалоги с НОЕЙ?')){e.target.checked=true;return}
  e.target.disabled=true;
@@ -930,7 +994,7 @@ document.querySelectorAll('[data-ai-suggestion]').forEach(b=>b.addEventListener(
 document.getElementById('ai-form').addEventListener('submit',async e=>{
  e.preventDefault();
  const input=document.getElementById('ai-input'),button=document.getElementById('ai-send'),status=document.getElementById('ai-status');
- const question=input.value.trim(),initData=window.Telegram?.WebApp?.initData;
+ const question=input.value.trim(),initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  if(!question||button.disabled)return;
  if(!initData){status.textContent='Открой NOYA CLUB через Telegram.';return}
  button.disabled=true;document.getElementById('ai-dog').disabled=true;status.textContent='НОЯ думает…';
@@ -979,7 +1043,7 @@ function resetAdminLesson(){
  document.getElementById('admin-lesson-state').textContent='Новый урок — черновик';
 }
 async function loadAdminLessons(){
- const initData=window.Telegram?.WebApp?.initData;if(!initData)return;
+ const initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);if(!initData)return;
  const box=document.getElementById('admin-lesson-list');
  try{
   const r=await fetch('/api/club-lessons?admin=lessons',{headers:{'x-telegram-init-data':initData}});
@@ -1004,7 +1068,7 @@ async function loadAdminLessons(){
 document.getElementById('admin-lesson-clear').addEventListener('click',resetAdminLesson);
 document.getElementById('admin-lesson-form').addEventListener('submit',async e=>{
  e.preventDefault();const form=e.currentTarget,button=form.querySelector('[type=submit]'),status=document.getElementById('admin-lesson-state');
- const initData=window.Telegram?.WebApp?.initData;if(!initData)return;
+ const initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);if(!initData)return;
  const val=id=>document.getElementById(id).value.trim();
  const lesson={id:val('admin-lesson-id')||undefined,title:val('admin-lesson-title'),slug:val('admin-lesson-slug'),topic:val('admin-lesson-topic'),description:val('admin-lesson-description'),sort_order:Number(val('admin-lesson-order')),duration_seconds:val('admin-lesson-duration')?Number(val('admin-lesson-duration')):null,cloudflare_video_id:val('admin-lesson-video')};
  button.disabled=true;status.textContent='Сохраняем…';
@@ -1026,7 +1090,7 @@ async function updateAdminSales(open){
  try{
   const r=await fetch('/api/club-checkout',{
    method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
-   body:JSON.stringify({initData:window.Telegram?.WebApp?.initData,action:open===undefined?'sales_status':'set_sales',open})
+   body:JSON.stringify({initData:(window.Telegram?.WebApp?.initData||window.noyaBrowser),action:open===undefined?'sales_status':'set_sales',open})
   });
   const data=await r.json();
   if(!r.ok||typeof data.open!=='boolean')throw Error('Не удалось подтвердить состояние набора. Нажми «Обновить статистику».');
@@ -1046,7 +1110,7 @@ salesToggle.addEventListener('click',()=>{
  if(salesOpen!==null)updateAdminSales(!salesOpen);
 });
 async function loadClubAdmin(){
- const initData=window.Telegram?.WebApp?.initData;
+ const initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  if(!initData)return;
  const state=document.getElementById('admin-state');
  try{

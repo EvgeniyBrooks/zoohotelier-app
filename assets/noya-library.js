@@ -8,7 +8,7 @@ const labels={history:'История',favorites:'Избранное',completed:
 const types={course:'Управление вниманием',live:'Прямые эфиры',club:'Клубные уроки'};
 let items=[],mode='history',filter='all',pending=false,loadError='';
 const changing=new Set();
-const init=()=>window.Telegram?.WebApp?.initData||'';
+const init=()=>(window.Telegram?.WebApp?.initData||window.noyaBrowser)||'';
 async function request(action,more={}){
  if(!init())throw Error('Открой NOYA CLUB в Telegram');
  const response=await fetch('/api/member-materials',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,initData:init(),...more})});

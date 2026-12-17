@@ -12,7 +12,7 @@ const styles=[
 ].join('\n');
 const st=document.createElement('style');st.textContent=styles;document.head.append(st);
 async function request(action,type,id,value){
- const initData=window.Telegram?.WebApp?.initData;
+ const initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  if(!initData)throw Error('Открой NOYA CLUB внутри Telegram');
  const response=await fetch('/api/member-materials',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action,initData,type,id},value===undefined?{}:{value}))});
  const data=await response.json().catch(()=>({}));

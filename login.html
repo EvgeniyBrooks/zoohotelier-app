@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101110">
+<title>Вход через браузер · NOYA CLUB</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101110;color:#f9f9f5;min-height:100svh;display:grid;place-items:center;font:16px/1.48 system-ui,-apple-system,sans-serif;color-scheme:dark}
+main{width:min(100%,460px);padding:32px 23px}header{display:flex;align-items:baseline;gap:9px;margin-bottom:38px;color:#f5fa45}
+b{font:1000 28px/1 Arial,sans-serif;letter-spacing:-1.4px}small{font-size:12px;letter-spacing:1px;color:#eee}
+h1{font-size:clamp(26px,7.5vw,34px);line-height:1.13;letter-spacing:-1px;margin:0 0 14px}
+p{margin:0 0 20px;color:#c6c7c2}strong{color:white}a{color:#f5fa45;text-underline-offset:4px}
+button,input{display:block;width:100%;border-radius:14px;min-height:54px;font:inherit}input{padding:12px 14px;background:#1c1d1b;border:1px solid #686964;letter-spacing:1px;font:16px monospace;text-transform:uppercase}
+label{display:block;font-weight:650;margin-bottom:9px}button{border:0;background:#f5fa45;color:#101110;font-weight:750;cursor:pointer;margin-top:14px}
+button:disabled{opacity:.55}#status{color:#ffe397;margin-top:12px;font-size:15px}#status:empty{display:none}
+aside{border-top:1px solid #353633;margin-top:30px;padding-top:17px;color:#a6a7a2;font-size:14px}
+:focus-visible{outline:2px solid #f5fa45;outline-offset:4px}
+</style>
+<script defer src="/assets/noya-login.js?v=1"></script>
+</head>
+<body>
+<main>
+<header><b>NOYA CLUB</b><small>by Brooks</small></header>
+<h1>Вход через браузер</h1>
+<p>Отправь <strong>/login</strong> <a href="https://t.me/NoyaClubBrooksBot?start=login" target="_blank" rel="noopener noreferrer">боту клуба в Telegram</a>. Скопируй код из ответа и вернись на эту страницу.</p>
+<form autocomplete="off">
+<label for="code">Одноразовый код</label>
+<input id="code" type="text" placeholder="Вставь код из бота" autocapitalize="characters" spellcheck="false" autocorrect="off" autocomplete="one-time-code" maxlength="40" required>
+<button type="submit" disabled>Войти в клуб</button>
+<p role="status" id="status" aria-live="polite"></p>
+</form>
+<aside>Код действует 5 минут. Не пересылай его другим людям. На чужом устройстве обязательно нажми «Выйти из браузера» после занятия.</aside>
+<noscript>Для входа включи JavaScript и обнови страницу.</noscript>
+</main>
+</body>
+</html>

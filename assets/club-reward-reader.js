@@ -130,7 +130,7 @@
       const month = selected?.month;
       if (!isPdfReward(month) || controller) return;
       const currentAccount = getAccount();
-      const initData = window.Telegram?.WebApp?.initData;
+      const initData = (window.Telegram?.WebApp?.initData||window.noyaBrowser);
       if (!canOpen() || !initData || !/^\d+$/.test(String(currentAccount?.user?.id||''))) { eligibility(); return; }
       const userId=String(currentAccount.user.id);
       const number=++requestNumber;
@@ -177,7 +177,7 @@
     async function loadGift() {
       if (!selected || controller) return;
       const currentAccount = getAccount();
-      const initData = window.Telegram?.WebApp?.initData;
+      const initData = (window.Telegram?.WebApp?.initData||window.noyaBrowser);
       if (!canOpen() || !initData || !/^\d+$/.test(String(currentAccount?.user?.id || ''))) { eligibility(); return; }
       const month = selected.month;
       const requestOwner = String(currentAccount.user.id);

@@ -1,5 +1,5 @@
 window.noyaPlayerSignal=function(event){
- const initData=window.Telegram?.WebApp?.initData;
+ const initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  if(initData)fetch('/api/care-playback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event,initData})}).catch(()=>{});
 };
 window.noyaObservePlayer=function(player){

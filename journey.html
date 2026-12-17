@@ -1,7 +1,17 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050505"><title>Мой путь — NOYA CLUB</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="./assets/telegram-web-app.js?v=20261123"></script><script>
+try{
+ const mode=document.cookie.match(/(?:^|; *)__Host-noya-mode=([a-f0-9]{32})(?:;|$)/);
+ if(mode&&!window.Telegram?.WebApp?.initData){
+  window.noyaBrowser='browser:'+mode[1];
+  window.addEventListener('pageshow',event=>{
+   if(event.persisted&&!document.cookie.split('; ').includes('__Host-noya-mode='+mode[1]))location.replace('/login?expired');
+  });
+ }
+}catch{}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -40,7 +50,7 @@ h1,h2,h3{font-family:Oswald,Impact,sans-serif;text-transform:uppercase;line-heig
 .foot{margin-top:25px;font-size:12px;color:#8b8b8b}
 @media(max-width:360px){.choices{grid-template-columns:1fr}.tabs button{font-size:11px}}
 </style>
-<script src="./assets/noya-journey.js?v=5" defer></script>
+<script src="./assets/noya-journey.js?v=6" defer></script>
 </head><body><main>
 <a class="back" href="./club.html#home">← На главную NOYA CLUB</a>
 <div class="kicker">NOYA / ПРАКТИКА</div><h1>МОЙ ПУТЬ С СОБАКОЙ</h1>

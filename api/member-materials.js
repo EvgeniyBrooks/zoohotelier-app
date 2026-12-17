@@ -1,3 +1,4 @@
+import browser from '../lib/noya-browser.cjs';
 import crypto from 'node:crypto';
 import courseDrip from '../lib/course-drip.cjs';
 import welcome from '../lib/noya-welcome.cjs';
@@ -5,6 +6,8 @@ const types=new Set(['course','live','club']);
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8a-f][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 function auth(raw){
+ const member=browser.browserUser(raw);
+ if(member)return String(member.id);
  const bot=process.env.NOYA_TELEGRAM_BOT_TOKEN||process.env.TELEGRAM_BOT_TOKEN;
  if(!bot||typeof raw!=='string'||raw.length>8192)throw fail(401,'Открой NOYA CLUB в Telegram');
  const p=new URLSearchParams(raw),hash=p.get('hash'),date=Number(p.get('auth_date'));

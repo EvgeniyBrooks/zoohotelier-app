@@ -11,7 +11,7 @@
   link.style.display='none';
   button.addEventListener('click',async()=>{
    if(busy)return;
-   const tg=window.Telegram?.WebApp,initData=tg?.initData;
+   const tg=window.Telegram?.WebApp,initData=(tg?.initData||window.noyaBrowser);
    clearLink();link.style.display='none';
    if(!initData){status.textContent='Открой NOYA CLUB через Telegram, чтобы скачать материал.';return;}
    busy=true;button.disabled=true;button.textContent='Готовим PDF…';status.textContent='';

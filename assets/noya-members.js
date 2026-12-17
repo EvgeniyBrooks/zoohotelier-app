@@ -49,7 +49,7 @@ document.getElementById('noya-member-filter-reset')?.addEventListener('click',()
  paint();
 });
 const api=async(action,params={})=>{
- const initData=window.Telegram?.WebApp?.initData;
+ const initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  if(!initData)throw Error('Открой клуб из Telegram');
  const res=await fetch('/api/club-members',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,initData,...params})});
  const body=await res.json().catch(()=>({}));

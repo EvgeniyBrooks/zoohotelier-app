@@ -3,6 +3,8 @@ const crypto=require('node:crypto');
 const {buildCourseGate}=require('../lib/course-drip.cjs');
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 function telegramId(raw){
+ const member=require('../lib/noya-browser.cjs').browserUser(raw);
+ if(member)return String(member.id);
  if(typeof raw!=='string'||raw.length>8192)throw fail(401,'Telegram authorization required');
  const p=new URLSearchParams(raw),hash=p.get('hash'),date=Number(p.get('auth_date'));
  if(!hash||!/^[a-f0-9]{64}$/i.test(hash)||!Number.isFinite(date)||Math.abs(Date.now()/1000-date)>86400)throw fail(401,'Telegram authorization expired');

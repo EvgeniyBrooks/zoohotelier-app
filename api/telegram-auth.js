@@ -10,94 +10,103 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // ==================================================
-    // ПРОВЕРКА TELEGRAM
-    // ==================================================
+    const member = require('../lib/noya-browser.cjs').browserUser(initData);
+    let user = member, supabaseResponse;
+    if (member) {
+      // A browser session can only look up an existing member, never upsert a profile.
+      const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      supabaseResponse = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL +
+        '/rest/v1/students?select=id&telegram_id=eq.' + member.id + '&limit=1',
+        {headers:{apikey:key, Authorization:'Bearer '+key}, signal:AbortSignal.timeout(10000)});
+    } else {
+      // ==================================================
+      // ПРОВЕРКА TELEGRAM
+      // ==================================================
 
-    const params = new URLSearchParams(initData);
-    const hash = params.get("hash");
+      const params = new URLSearchParams(initData);
+      const hash = params.get("hash");
 
-    if (!hash) {
-      return res.status(401).json({
-        error: "Invalid Telegram data"
-      });
-    }
-
-    params.delete("hash");
-
-    const dataCheckString = [...params.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, value]) => `${key}=${value}`)
-      .join("\n");
-
-    const secretKey = crypto
-      .createHmac("sha256", "WebAppData")
-      .update(process.env.NOYA_TELEGRAM_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN)
-      .digest();
-
-    const calculatedHash = crypto
-      .createHmac("sha256", secretKey)
-      .update(dataCheckString)
-      .digest("hex");
-
-    if (calculatedHash !== hash) {
-      return res.status(401).json({
-        error: "Telegram verification failed"
-      });
-    }
-
-    // ==================================================
-    // ПОЛЬЗОВАТЕЛЬ TELEGRAM
-    // ==================================================
-
-    const user = JSON.parse(
-      params.get("user") || "{}"
-    );
-
-    if (!user.id) {
-      return res.status(400).json({
-        error: "Telegram user not found"
-      });
-    }
-
-    // ==================================================
-    // СОХРАНЯЕМ / ОБНОВЛЯЕМ STUDENT
-    // ==================================================
-
-    const supabaseResponse = await fetch(
-      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/students?on_conflict=telegram_id`,
-      {
-        method: "POST",
-
-        headers: {
-          "apikey":
-            process.env.SUPABASE_SERVICE_ROLE_KEY,
-
-          "Authorization":
-            `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
-
-          "Content-Type":
-            "application/json",
-
-          "Prefer":
-            "resolution=merge-duplicates,return=representation"
-        },
-
-        body: JSON.stringify({
-          telegram_id: user.id,
-
-          first_name:
-            user.first_name || null,
-
-          last_name:
-            user.last_name || null,
-
-          username:
-            user.username || null
-        })
+      if (!hash) {
+        return res.status(401).json({
+          error: "Invalid Telegram data"
+        });
       }
-    );
 
+      params.delete("hash");
+
+      const dataCheckString = [...params.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, value]) => `${key}=${value}`)
+        .join("\n");
+
+      const secretKey = crypto
+        .createHmac("sha256", "WebAppData")
+        .update(process.env.NOYA_TELEGRAM_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN)
+        .digest();
+
+      const calculatedHash = crypto
+        .createHmac("sha256", secretKey)
+        .update(dataCheckString)
+        .digest("hex");
+
+      if (calculatedHash !== hash) {
+        return res.status(401).json({
+          error: "Telegram verification failed"
+        });
+      }
+
+      // ==================================================
+      // ПОЛЬЗОВАТЕЛЬ TELEGRAM
+      // ==================================================
+
+      user = JSON.parse(
+        params.get("user") || "{}"
+      );
+
+      if (!user.id) {
+        return res.status(400).json({
+          error: "Telegram user not found"
+        });
+      }
+
+      // ==================================================
+      // СОХРАНЯЕМ / ОБНОВЛЯЕМ STUDENT
+      // ==================================================
+
+      supabaseResponse = await fetch(
+        `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/students?on_conflict=telegram_id`,
+        {
+          method: "POST",
+
+          headers: {
+            "apikey":
+              process.env.SUPABASE_SERVICE_ROLE_KEY,
+
+            "Authorization":
+              `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+
+            "Content-Type":
+              "application/json",
+
+            "Prefer":
+              "resolution=merge-duplicates,return=representation"
+          },
+
+          body: JSON.stringify({
+            telegram_id: user.id,
+
+            first_name:
+              user.first_name || null,
+
+            last_name:
+              user.last_name || null,
+
+            username:
+              user.username || null
+          })
+        }
+      );
+    }
     const supabaseData =
       await supabaseResponse.json();
 
@@ -162,7 +171,7 @@ module.exports = async function handler(req, res) {
     }
 
     const isAdmin =
-      Array.isArray(adminData) &&
+      !member && Array.isArray(adminData) &&
       adminData.length > 0;
 
     // ==================================================

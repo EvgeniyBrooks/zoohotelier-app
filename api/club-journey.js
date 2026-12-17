@@ -8,6 +8,8 @@ const streamId=/^[a-f0-9]{32}$/i;
 const GOALS=new Set(['attention','walks','home','fear','social','calm']);
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 function authenticate(raw) {
+ const member=require('../lib/noya-browser.cjs').browserUser(raw);
+ if(member)return String(member.id);
  const bot=process.env.NOYA_TELEGRAM_BOT_TOKEN||process.env.TELEGRAM_BOT_TOKEN;
  if(!bot||typeof raw!=='string'||raw.length>8192)throw fail(401,'Открой NOYA CLUB через Telegram');
  const q=new URLSearchParams(raw),hash=q.get('hash'),stamp=Number(q.get('auth_date'));

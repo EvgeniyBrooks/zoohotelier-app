@@ -13,7 +13,17 @@
   <title>УПРАВЛЕНИЕ ВНИМАНИЕМ</title>
 
   <!-- Telegram Mini App -->
-  <script src="https://telegram.org/js/telegram-web-app.js?63"></script>
+  <script src="./assets/telegram-web-app.js?v=20261123"></script><script>
+try{
+ const mode=document.cookie.match(/(?:^|; *)__Host-noya-mode=([a-f0-9]{32})(?:;|$)/);
+ if(mode&&!window.Telegram?.WebApp?.initData){
+  window.noyaBrowser='browser:'+mode[1];
+  window.addEventListener('pageshow',event=>{
+   if(event.persisted&&!document.cookie.split('; ').includes('__Host-noya-mode='+mode[1]))location.replace('/login?expired');
+  });
+ }
+}catch{}
+</script>
 
   <style>
 
@@ -387,7 +397,7 @@ function courseLockText(lesson){
 }
 
 async function courseProgressRequest(action,extra={}){
- const initData=window.Telegram?.WebApp?.initData;
+ const initData=window.Telegram?.WebApp?.initData||window.noyaBrowser;
  if(!initData)throw Error('Открой курс через Telegram');
  const r=await fetch('/api/stream-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,initData,...extra})});
  const data=await r.json();if(!r.ok)throw Error(data.error||'Ошибка прогресса');return data;
@@ -452,7 +462,7 @@ async function authenticateTelegram() {
 
 
     const initData =
-      tg.initData;
+      tg.initData||window.noyaBrowser;
 
 
     if (!initData) {
@@ -482,6 +492,7 @@ async function authenticateTelegram() {
       );
 
 
+    if (window.noyaBrowser&&response.status===401){location.replace("/login?expired");return null;}
     if (!response.ok) {
 
       const errorData =

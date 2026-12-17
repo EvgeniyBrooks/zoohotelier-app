@@ -54,7 +54,7 @@ dialog iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:
 .watched-action:disabled{opacity:.65}
 @media(max-width:350px){main{padding-left:12px;padding-right:12px}.card{padding:13px}.favorite-note{display:none}.heading{gap:6px}h1{font-size:25px}.count{font-size:24px}}
 </style>
-<script src="./assets/noya-care-player.js"></script></head>
+<script src="./assets/noya-care-player.js?v=1"></script></head>
 <body>
 <main>
  <a class="back noya-legacy-return" href="./club.html#home">← Главная клуба</a>
@@ -67,8 +67,18 @@ dialog iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:
  <div id="list"><div class="empty">Загружаем записи…</div></div>
  
 </main>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="./assets/noya-navigation.js?v=1"></script><script src="./assets/noya-video-actions.js?v=3"></script><script src="./assets/noya-watch-progress.js?v=2"></script>
+<script src="./assets/telegram-web-app.js?v=20261123"></script><script>
+try{
+ const mode=document.cookie.match(/(?:^|; *)__Host-noya-mode=([a-f0-9]{32})(?:;|$)/);
+ if(mode&&!window.Telegram?.WebApp?.initData){
+  window.noyaBrowser='browser:'+mode[1];
+  window.addEventListener('pageshow',event=>{
+   if(event.persisted&&!document.cookie.split('; ').includes('__Host-noya-mode='+mode[1]))location.replace('/login?expired');
+  });
+ }
+}catch{}
+</script>
+<script src="./assets/noya-navigation.js?v=1"></script><script src="./assets/noya-video-actions.js?v=4"></script><script src="./assets/noya-watch-progress.js?v=2"></script>
 <script>
 "use strict";
 let streams=[],favorites=new Set(),watched=new Set(),loading=false,activeDialog=null,playerSdkPromise=null;
@@ -86,7 +96,7 @@ if(folderTitle){
 }
 window.Telegram?.WebApp?.ready();
 function api(action,extra){
- const initData=window.Telegram?.WebApp?.initData;
+ const initData=(window.Telegram?.WebApp?.initData||window.noyaBrowser);
  if(!initData) return Promise.reject(new Error('Открой библиотеку через Telegram-бота NOYA CLUB'));
  return fetch('/api/stream-token',{
   method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},

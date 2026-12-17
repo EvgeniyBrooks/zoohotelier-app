@@ -235,7 +235,7 @@
   }
   async function loadAccount() {
     const currentRequest = ++requestId;
-    const initData = window.Telegram?.WebApp?.initData;
+    const initData = (window.Telegram?.WebApp?.initData||window.noyaBrowser);
     if (!initData) {phase = 'telegram';account = null;setIdentity(null);render();return;}
     phase = 'loading';render();
     const controller = new AbortController();

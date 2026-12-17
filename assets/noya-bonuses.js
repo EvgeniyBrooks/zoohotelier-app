@@ -9,7 +9,7 @@
  let invitationsBusy=false,rankingVersion=0,refreshAfterLoad=false;
  const status=text=>{$('status').textContent=text;};
  async function api(action,extra={},post=false){
-  const initData=tg?.initData||'';
+  const initData=(tg?.initData||window.noyaBrowser)||'';
   if(!initData)throw Error('Открой NOYA CLUB через @NoyaClubBrooksBot в Telegram.');
   const response=await fetch('/api/club-shop'+(post?'':'?'+new URLSearchParams({action,...extra})),{
    method:post?'POST':'GET',headers:post?{'Content-Type':'application/json'}:{'x-telegram-init-data':initData},
