@@ -29,12 +29,28 @@ a:focus-visible{outline:2px solid #fff;outline-offset:3px}
 <a style="display:block;margin-top:18px" href="/login">Войти в браузере по коду</a>
 <p id="menu-status" role="status" aria-live="polite" hidden></p>
 </main>
-<script>try{window.TelegramWebviewProxy?.postEvent("web_app_ready","null")}catch{}</script>
+<script>(()=>{
+ const start=Date.now(),seen=new Set();
+ window.noyaMetric=event=>{
+  try{
+   if(seen.has(event))return;
+   seen.add(event);
+   const platform=window.Telegram?.WebApp?.platform||'';
+   const kind=/^ios/.test(platform)?'ios':/^android/.test(platform)?'android':/^web/.test(platform)?'web':'other';
+   const ms=Math.max(0,Math.min(99999,Date.now()-start));
+   navigator.sendBeacon?.('/api/entry-metric',(location.pathname==='/club-menu.html'?'menu':'club')+' '+event+' '+kind+' '+ms);
+  }catch{}
+ };
+ window.addEventListener('error',e=>{if(e.target?.tagName==='SCRIPT'||e.error)window.noyaMetric('script');},true);
+ window.noyaMetric('start');
+})();
+try{window.TelegramWebviewProxy?.postEvent("web_app_ready","null")}catch{}</script>
 <script src="./assets/telegram-web-app.js?v=20261123"></script>
 <script>
 window.Telegram?.WebApp?.ready();
 window.Telegram?.WebApp?.BackButton?.hide();
 window.Telegram?.WebApp?.expand();
+window.noyaMetric?.('ready');
 document.querySelector('nav').addEventListener('click',async event=>{
  const link=event.target.closest('a');
  const webApp=window.Telegram?.WebApp;

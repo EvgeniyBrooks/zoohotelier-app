@@ -1,5 +1,7 @@
 import browser from '../lib/noya-browser.cjs';
 import crypto from 'node:crypto';
+import {Readable} from 'node:stream';
+import {pipeline} from 'node:stream/promises';
 import courseDrip from '../lib/course-drip.cjs';
 import welcome from '../lib/noya-welcome.cjs';
 const types=new Set(['course','live','club']);
@@ -55,7 +57,48 @@ async function materialDownload(id){
  const url=new URL(/^https:\/\//.test(signedPath)||signedPath.startsWith('/storage/v1/')?signedPath:'/storage/v1'+signedPath,origin);
  if(url.protocol!=='https:'||url.origin!==origin.origin||url.pathname!=='/storage/v1/object/sign/'+objectPath)throw fail(502,'Не удалось подготовить ссылку на PDF');
  url.searchParams.set('download',item.file);
- return {url:url.href,fileName:item.file,title:item.title,expiresIn:300};
+ const token=url.searchParams.get('token');
+ if(!token)throw fail(502,'Не удалось подготовить ссылку на PDF');
+ const relay='/api/material-pdf/'+id+'?'+new URLSearchParams({token});
+ return {url:url.href,relay,fileName:item.file,title:item.title,expiresIn:300};
+}
+// Telegram Web fetches downloads cross-origin. Forward only a short-lived
+// storage grant, never service credentials, cookies or a user-selected URL.
+export async function serveMaterial(req,res,id,token){
+ res.setHeader('Cache-Control','private,no-store');
+ res.setHeader('Referrer-Policy','no-referrer');
+ res.setHeader('Access-Control-Allow-Origin','*');
+ res.setHeader('Access-Control-Expose-Headers','Content-Disposition, Content-Length');
+ if(req.method==='OPTIONS'){
+  res.setHeader('Access-Control-Allow-Methods','GET, HEAD, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers','Range');
+  res.statusCode=204;return res.end();
+ }
+ const item=Object.hasOwn(downloadFiles,id)&&downloadFiles[id];
+ if(!['GET','HEAD'].includes(req.method)||!item||!token||token.length>4096||!/^[A-Za-z0-9_.-]+$/.test(token)){
+  res.statusCode=404;return res.end();
+ }
+ try{
+  const url=new URL('/storage/v1/object/sign/'+item.bucket+'/'+encodeURIComponent(item.file),process.env.NEXT_PUBLIC_SUPABASE_URL);
+  if(url.protocol!=='https:')throw Error('storage');
+  url.searchParams.set('token',token);
+  const file=await fetch(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(45000)});
+  if(!file.ok||!/^application\/(pdf|octet-stream)\b/i.test(file.headers.get('content-type')||'')){
+   await file.body?.cancel();
+   res.statusCode=file.status>=400&&file.status<500?403:502;
+   return res.end('Ссылка недоступна. Вернись в клуб и повтори скачивание.');
+  }
+  res.setHeader('Content-Type','application/pdf');
+  res.setHeader('Content-Disposition','attachment; filename="'+item.file+'"');
+  const size=file.headers.get('content-length');
+  if(size&&!file.headers.get('content-encoding'))res.setHeader('Content-Length',size);
+  if(req.method==='HEAD'){await file.body?.cancel();return res.end();}
+  await pipeline(Readable.fromWeb(file.body),res);
+ }catch{
+  if(res.destroyed)return;
+  if(res.headersSent)return res.destroy();
+  res.statusCode=502;res.end('Не удалось получить PDF. Попробуй прямую ссылку в клубе.');
+ }
 }
 async function signedThumbnail(id){
  if(typeof id!=='string'||!/^[a-f0-9]{32}$/i.test(id))return null;

@@ -28,8 +28,17 @@
     link.href=url.href;link.download=data.fileName;link.hidden=false;link.style.removeProperty('display');
     expiryTimer=setTimeout(()=>{clearLink();link.style.display='none';status.textContent='Чтобы скачать файл ещё раз, нажми «'+buttonLabel+'».';},Math.max(1,Number(data.expiresIn)||300)*1000);
     status.textContent='PDF готов. Если скачивание не началось, нажми «Открыть PDF».';
-    if(typeof tg.downloadFile==='function'&&tg.isVersionAtLeast?.('8.0')){
-     try{tg.downloadFile({url:url.href,file_name:data.fileName},accepted=>{status.textContent=accepted?'Скачивание подтверждено. Сохрани PDF на своём устройстве.':'Файл доступен по кнопке «Открыть PDF».';});}
+    const relay=new URL(data.relay||url.href,location.origin);
+    const local=relay.origin===location.origin&&relay.pathname==='/api/material-pdf/'+button.dataset.materialDownload;
+    const downloadUrl=local?relay.href:url.href;
+    if(/^web/.test(tg?.platform||'')||!tg?.initData){
+     // Avoid Telegram Web's cross-origin fetch dialog. Leave the original
+     // signed link available if this WebView blocks automatic downloads.
+     const anchor=document.createElement('a');
+     anchor.href=downloadUrl;anchor.download=data.fileName;anchor.rel='noopener noreferrer';
+     document.body.append(anchor);anchor.click();anchor.remove();
+    }else if(typeof tg.downloadFile==='function'&&tg.isVersionAtLeast?.('8.0')){
+     try{tg.downloadFile({url:downloadUrl,file_name:data.fileName},accepted=>{status.textContent=accepted?'Если файл не сохранился, нажми «Открыть PDF».':'Файл доступен по кнопке «Открыть PDF».';});}
      catch{status.textContent='Файл готов. Нажми «Открыть PDF».';}
     }else if(typeof tg.openLink==='function'){
      try{tg.openLink(url.href);}catch{status.textContent='Файл готов. Нажми «Открыть PDF».';}

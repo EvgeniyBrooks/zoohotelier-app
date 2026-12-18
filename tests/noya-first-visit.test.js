@@ -29,7 +29,7 @@ test('paid first-time member opens club without checkout, unpaid member reaches 
 function entryWithNetwork(network){
  const document=dom(),calls=[],window={Telegram:{WebApp:{initData:'fixture'}}};
  const fetch=async(url,options)=>{calls.push(url);return network(calls.length,options,url);};
- const setTimeout=(fn,ms)=>{if(ms===450)queueMicrotask(fn);else if(ms===8000||ms===18000)setImmediate(fn);};
+ const setTimeout=(fn,ms)=>{if(ms===200)queueMicrotask(fn);else if(ms===3500||ms===5500)setImmediate(fn);};
  const ctx=vm.createContext({document,window,location:{search:''},URLSearchParams,AbortController,setTimeout,clearTimeout(){},fetch});
  vm.runInContext(part(club,'async function setupNoyaBilling(){','setupNoyaBilling();'),ctx);
  const start=ctx.setupNoyaBilling();

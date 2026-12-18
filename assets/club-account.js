@@ -325,7 +325,10 @@
   byId('account-close').addEventListener('click', closeAccount);
   byId('account-edit-profile').hidden = !document.getElementById('members');
   document.addEventListener('noya-profile-updated',event=>{if(typeof event.detail?.name==='string')setText('[data-account-name]',event.detail.name);});
-  byId('account-edit-profile').addEventListener('click',()=>{
+  byId('account-edit-profile').addEventListener('click',async()=>{
+    if(!window.NOYAMembers&&window.noyaLoadSection&&!await window.noyaLoadSection('members')){
+      alert('Не удалось загрузить профиль. Попробуй ещё раз.');return;
+    }
     window.NOYAMembers?.edit();
   });
   byId('account-retry').addEventListener('click', loadAccount);

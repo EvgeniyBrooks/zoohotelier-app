@@ -11,6 +11,21 @@ const {pathToFileURL} = require('node:url');
 
 const browser=require('./lib/noya-browser.cjs');
 const ROOT = __dirname;
+const entryPage=require('./lib/noya-entry-page.cjs');
+let metricMinute=0,metricCount=0;
+async function entryMetric(req,res){
+  // Browser-supplied aggregate counters, never used for authentication.
+  const minute=Math.floor(Date.now()/60000);
+  if(metricMinute!==minute){metricMinute=minute;metricCount=0;}
+  if(req.method!=='POST'||req.headers['sec-fetch-site']==='cross-site'||++metricCount>240){
+    res.writeHead(204);return res.end();
+  }
+  const value=await readBody(req,100);
+  if(/^(menu|club) (start|slow|retry|ready|failed|guest|denied|section|script|welcome) (ios|android|web|other) [0-9]{1,5}$/.test(value)){
+    console.log('NOYA entry',value);
+  }
+  res.writeHead(204,{'Cache-Control':'no-store'});res.end();
+}
 // A stable, non-secret build fingerprint lets a health probe see the switch.
 const SERVER_BUILD = require('node:crypto').createHash('sha256')
   .update(fs.readFileSync(__filename)).digest('hex').slice(0,12);
@@ -211,6 +226,7 @@ async function serveStatic(req,res,pathname){
   if(req.method!=='GET'&&req.method!=='HEAD'){
     res.setHeader('Allow','GET, HEAD');return json(res,405,{error:'Method not allowed'});
   }
+  if(pathname==='/club.html'||pathname==='/club-menu.html')return entryPage.serve(req,res,pathname.slice(1));
   const filename=assetPath(pathname);
   if(!filename)return json(res,404,{error:'Not found'});
   try{
@@ -266,6 +282,12 @@ const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url||'/', 'http://localhost');
     const pathname=url.pathname;
+    const material=pathname.match(/^\/api\/material-pdf\/([a-z-]+)$/);
+    if(material){
+      const {serveMaterial}=await import('./api/member-materials.js');
+      return await serveMaterial(req,res,material[1],url.searchParams.get('token'));
+    }
+    if(pathname==='/api/entry-metric')return await entryMetric(req,res);
     if(pathname==='/api/browser-session'){
       if(req.method==='POST'){
         const body=await readBody(req,1024);
