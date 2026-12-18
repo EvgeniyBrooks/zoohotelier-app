@@ -94,6 +94,7 @@ export async function serveMaterial(req,res,id,token){
   if(size&&!file.headers.get('content-encoding'))res.setHeader('Content-Length',size);
   if(req.method==='HEAD'){await file.body?.cancel();return res.end();}
   await pipeline(Readable.fromWeb(file.body),res);
+  console.log('NOYA PDF delivered',item.file);
  }catch{
   if(res.destroyed)return;
   if(res.headersSent)return res.destroy();

@@ -9,6 +9,12 @@
   function clearLink(){clearTimeout(expiryTimer);link.hidden=true;link.removeAttribute('href');}
   // A CSS display rule on .button must not override the HTML hidden attribute.
   link.style.display='none';
+  link.addEventListener('click',event=>{
+   const tg=window.Telegram?.WebApp;
+   if(!link.hidden&&tg?.initData&&typeof tg.openLink==='function'){
+    try{tg.openLink(link.href);event.preventDefault();}catch{}
+   }
+  });
   button.addEventListener('click',async()=>{
    if(busy)return;
    const tg=window.Telegram?.WebApp,initData=(tg?.initData||window.noyaBrowser);
@@ -31,9 +37,9 @@
     const relay=new URL(data.relay||url.href,location.origin);
     const local=relay.origin===location.origin&&relay.pathname==='/api/material-pdf/'+button.dataset.materialDownload;
     const downloadUrl=local?relay.href:url.href;
-    if(/^web/.test(tg?.platform||'')||!tg?.initData){
-     // Avoid Telegram Web's cross-origin fetch dialog. Leave the original
-     // signed link available if this WebView blocks automatic downloads.
+    if(!tg?.initData){
+     // Only a standalone browser can safely use an anchor. The Telegram Web
+     // iframe may omit allow-downloads, even for same-origin attachments.
      const anchor=document.createElement('a');
      anchor.href=downloadUrl;anchor.download=data.fileName;anchor.rel='noopener noreferrer';
      document.body.append(anchor);anchor.click();anchor.remove();
@@ -41,7 +47,7 @@
      try{tg.downloadFile({url:downloadUrl,file_name:data.fileName},accepted=>{status.textContent=accepted?'Если файл не сохранился, нажми «Открыть PDF».':'Файл доступен по кнопке «Открыть PDF».';});}
      catch{status.textContent='Файл готов. Нажми «Открыть PDF».';}
     }else if(typeof tg.openLink==='function'){
-     try{tg.openLink(url.href);}catch{status.textContent='Файл готов. Нажми «Открыть PDF».';}
+     status.textContent='Файл готов. Нажми «Открыть PDF».';
     }else link.click();
    }catch(error){status.textContent=error.name==='AbortError'?'Загрузка занимает больше времени. Попробуй ещё раз.':error.message;}
    finally{clearTimeout(timeout);busy=false;button.disabled=false;button.textContent=buttonLabel;}

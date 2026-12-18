@@ -52,6 +52,25 @@ test('Telegram Web can show the menu and open the cabinet before SDK download',a
  assert.deepEqual(urls,['/club.html?view=cabinet'+location.hash]);
 });
 
+test('sandboxed Telegram Web requests a native PDF download and offers a direct link',async()=>{
+ let submit,open,asked,external;
+ const name='noya-recall.pdf',origin='https://club.invalid';
+ const url='https://imvtdholjeclyznonpdc.supabase.co/storage/v1/object/sign/club-rewards/'+name+'?token=sample';
+ const relay='/api/material-pdf/recall?token=sample';
+ const link={style:{removeProperty(){}},removeAttribute(){},addEventListener:(_,f)=>{open=f;}};
+ const status={},card={querySelector:q=>q.includes('link')?link:status};
+ const button={dataset:{downloadFilename:name,materialDownload:'recall'},closest:()=>card,addEventListener:(_,f)=>{submit=f;}};
+ const tg={platform:'weba',initData:'test',isVersionAtLeast:()=>true,downloadFile:o=>{asked=o;},openLink:u=>{external=u;}};
+ const source=await fs.readFile(path.join(__dirname,'../assets/noya-material-downloads.js'),'utf8');
+ vm.runInNewContext(source,{document:{querySelectorAll:()=>[button]},window:{Telegram:{WebApp:tg}},location:{origin},URL,AbortController,
+  setTimeout(){},clearTimeout(){},fetch:async()=>({ok:true,json:async()=>({ok:true,url,fileName:name,relay})})});
+ await submit();
+ assert.equal(asked.url,origin+relay);
+ assert.equal(asked.file_name,name);
+ open({preventDefault(){}});
+ assert.equal(external,url);
+});
+
 test('legacy support history survives restart and cleared history stays cleared',async t=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'noya-test-support-'));
  t.after(()=>fs.rm(root,{force:true,recursive:true}));
