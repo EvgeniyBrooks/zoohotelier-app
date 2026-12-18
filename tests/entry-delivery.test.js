@@ -71,6 +71,24 @@ test('sandboxed Telegram Web requests a native PDF download and offers a direct 
  assert.equal(external,url);
 });
 
+test('start Telegram access before the SDK and only reuse it for the matching identity',async()=>{
+ const html=require('../lib/noya-entry-page.cjs').render('club.html');
+ const src=html.split('<script>').find(s=>s.includes('window.noyaFirstAccess=fetch')).split('</script>')[0];
+ assert.ok(html.indexOf(src)<html.indexOf('Telegram.WebView'));
+ const calls=[],window={};
+ vm.runInNewContext(src,{window,location:{hash:'#tgWebAppData=test%3D1',search:'?view=cabinet'},URLSearchParams,
+  setTimeout,clearTimeout,AbortController,fetch:async(url,o)=>{calls.push(o.headers['x-telegram-init-data']);return Response.json({paidActive:true});}});
+ const first=window.noyaFirstAccess;
+ window.noyaCheckEarly('test=1');
+ assert.equal(window.noyaFirstAccess,first);
+ window.noyaCheckEarly('test=2');
+ assert.notEqual(window.noyaFirstAccess,first);
+ await Promise.all([first,window.noyaFirstAccess]);
+ assert.deepEqual(calls,['test=1','test=2']);
+ window.noyaCheckEarly(undefined);
+ assert.equal(window.noyaFirstAccess,null);
+});
+
 test('legacy support history survives restart and cleared history stays cleared',async t=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'noya-test-support-'));
  t.after(()=>fs.rm(root,{force:true,recursive:true}));

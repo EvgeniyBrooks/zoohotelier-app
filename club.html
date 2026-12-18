@@ -49,6 +49,23 @@ body{margin:0;background:#101110}
 }catch{}
 })();
 </script>
+<script>
+// Start the same read-only check while Telegram SDK and cabinet HTML are in transit.
+// Discard this response if the final SDK identity differs from the launch fragment.
+window.noyaCheckEarly=init=>{
+ if(window.noyaFirstAccess&&window.noyaFirstAccessFor===init)return;
+ window.noyaFirstAbort?.abort();
+ window.noyaFirstAccess=null;
+ if(!init||!location.search.includes('view=cabinet')||/[?&]ref=/.test(location.search))return;
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),9200);
+ window.noyaFirstAbort=abort;
+ window.noyaFirstAccessFor=init;
+ window.noyaFirstAccess=fetch('/api/club-trial',{headers:{'x-telegram-init-data':init},cache:'no-store',signal:abort.signal})
+  .then(async r=>{if(!r.ok)return r;const data=await r.json();return {ok:true,json:async()=>data};}).catch(()=>null).finally(()=>clearTimeout(timer));
+};
+window.noyaCheckEarly(window.Telegram?.WebApp?.initData||window.noyaBrowser||
+ (location.hash&&new URLSearchParams(location.hash.slice(1)).get('tgWebAppData')));
+</script>
 <script src="./assets/noya-entry.js?v=3"></script><script src="./assets/telegram-web-app.js?v=20261123"></script><script>
 try{
  const mode=document.cookie.match(/(?:^|; *)__Host-noya-mode=([a-f0-9]{32})(?:;|$)/);
@@ -61,13 +78,7 @@ try{
 }catch{}
 </script><script>
 try{window.Telegram?.WebApp?.ready?.()}catch{}
-(()=>{
- const init=window.Telegram?.WebApp?.initData||window.noyaBrowser;
- if(!init||!location.search.includes('view=cabinet')||/[?&]ref=/.test(location.search))return;
- const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),3500);
- window.noyaFirstAccess=fetch('/api/club-trial',{headers:{'x-telegram-init-data':init},cache:'no-store',signal:abort.signal})
-  .then(async r=>{if(!r.ok)return r;const data=await r.json();return {ok:true,json:async()=>data};}).catch(()=>null).finally(()=>clearTimeout(timer));
-})();
+window.noyaCheckEarly(window.Telegram?.WebApp?.initData||window.noyaBrowser);
 </script>
 <style>@font-face{font-family:Oswald;font-style:normal;font-weight:500 700;font-display:swap;src:url('./assets/oswald.ttf?v=20261123') format('truetype')}</style>
 <style>
@@ -603,11 +614,15 @@ async function setupNoyaBilling(){
  // Only the read-only entry checks can be retried. Never replay a checkout or a claim.
  async function readAccess(url,message){
   for(const timeoutMs of [3500,5500]){
-   const controller=new AbortController();
+   const early=url==='/api/club-trial'&&window.noyaFirstAccessFor===initData&&window.noyaFirstAccess;
+   const controller=early?window.noyaFirstAbort:new AbortController();
+   if(early){
+    window.noyaFirstAccess=null;
+    window.noyaFirstAccessFor=null;
+    window.noyaFirstAbort=null;
+   }
    const timer=setTimeout(()=>controller.abort(),timeoutMs);
    try{
-    const early=url==='/api/club-trial'&&window.noyaFirstAccess;
-    if(early)window.noyaFirstAccess=null;
     const response=early?await early:await fetch(url,{headers:{'x-telegram-init-data':initData},cache:'no-store',signal:controller.signal});
     if(!response)throw new TypeError('network');
     if(response.status===401&&window.noyaBrowser){location.replace('/login?expired');throw Error('Войди в браузере заново.');}
