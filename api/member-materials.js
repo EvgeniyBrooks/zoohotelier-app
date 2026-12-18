@@ -34,6 +34,7 @@ async function db(resource,method='GET',payload){
 const activePeriod=(s,now)=>(!s.start_date||Number.isFinite(Date.parse(s.start_date))&&Date.parse(s.start_date)<=now)&&(!s.end_date||Number.isFinite(Date.parse(s.end_date))&&Date.parse(s.end_date)>now);
 const keyFor=(type,id)=>type+':'+id;
 const downloadFiles=Object.freeze({
+ 'recall':{bucket:'club-rewards',file:'noya-recall.pdf',title:'Подзыв без крика'},
  'four-principles':{bucket:'club-rewards',file:'NOYA_4_principles.pdf',title:'4 принципа поощрения и наказания'},
  'dog-psychology':{bucket:'club-rewards',file:'dog-psychology.pdf',title:'Психология собак'},
  'walking-equipment':{bucket:'club-rewards',file:'noya-walking-equipment.pdf',title:'Амуниция для прогулок'}

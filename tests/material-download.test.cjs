@@ -48,6 +48,7 @@ test('private PDF downloads enforce club access and sign only the allowed file',
   assert.deepEqual(JSON.parse(r.signCalls[0].config.body),{expiresIn:300,download:'NOYA_4_principles.pdf'});
  });
  for(const [id,filename,title] of [
+  ['recall','noya-recall.pdf','Подзыв без крика'],
   ['dog-psychology','dog-psychology.pdf','Психология собак'],
   ['walking-equipment','noya-walking-equipment.pdf','Амуниция для прогулок']
  ])await t.test('club members receive a signed link for '+id,async()=>{
