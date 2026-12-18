@@ -26,7 +26,7 @@ a:focus-visible{outline:2px solid #fff;outline-offset:3px}
 <a href="https://t.me/NoyaClubBrooksBot?start=subscription">Моя подписка</a>
 <a data-care href="https://t.me/NoyaClubBrooksBot?start=support">Служба заботы</a>
 </nav>
-<a style="display:block;margin-top:18px" href="/login">Войти в браузере по коду</a>
+<a style="display:block;margin-top:18px" href="/login" target="_blank" rel="noopener noreferrer">Войти в браузере по коду</a>
 <p id="menu-status" role="status" aria-live="polite" hidden></p>
 </main>
 <script>(()=>{
@@ -35,7 +35,7 @@ a:focus-visible{outline:2px solid #fff;outline-offset:3px}
   try{
    if(seen.has(event))return;
    seen.add(event);
-   const platform=window.Telegram?.WebApp?.platform||'';
+   const platform=window.Telegram?.WebApp?.platform||new URLSearchParams(location.hash.slice(1)).get('tgWebAppPlatform')||'';
    const kind=/^ios/.test(platform)?'ios':/^android/.test(platform)?'android':/^web/.test(platform)?'web':'other';
    const ms=Math.max(0,Math.min(99999,Date.now()-start));
    navigator.sendBeacon?.('/api/entry-metric',(location.pathname==='/club-menu.html'?'menu':'club')+' '+event+' '+kind+' '+ms);
@@ -44,15 +44,29 @@ a:focus-visible{outline:2px solid #fff;outline-offset:3px}
  window.addEventListener('error',e=>{if(e.target?.tagName==='SCRIPT'||e.error)window.noyaMetric('script');},true);
  window.noyaMetric('start');
 })();
-try{window.TelegramWebviewProxy?.postEvent("web_app_ready","null")}catch{}</script>
-<script src="./assets/telegram-web-app.js?v=20261123"></script>
+try{
+ const ready={eventType:'web_app_ready',eventData:''};
+ if(window.TelegramWebviewProxy)window.TelegramWebviewProxy.postEvent(ready.eventType,'""');
+ else if(window.external?.notify)window.external.notify(JSON.stringify(ready));
+ else if(window.parent!==window){
+  const notify=event=>window.parent.postMessage(JSON.stringify(event),'https://web.telegram.org');
+  notify({eventType:'iframe_ready',eventData:{reload_supported:false}});
+  notify(ready);
+ }
+}catch{}</script>
 <script>
-window.Telegram?.WebApp?.ready();
-window.Telegram?.WebApp?.BackButton?.hide();
-window.Telegram?.WebApp?.expand();
-window.noyaMetric?.('ready');
+window.noyaMenuReady=()=>{
+ window.Telegram?.WebApp?.ready();
+ window.Telegram?.WebApp?.BackButton?.hide();
+ window.Telegram?.WebApp?.expand();
+};
 document.querySelector('nav').addEventListener('click',async event=>{
  const link=event.target.closest('a');
+ if(link?.getAttribute('href')==='/club.html?view=cabinet'&&new URLSearchParams(location.hash.slice(1)).has('tgWebAppData')){
+  event.preventDefault();
+  location.assign('/club.html?view=cabinet'+location.hash);
+  return;
+ }
  const webApp=window.Telegram?.WebApp;
  if(!link||link.hostname!=='t.me'||!webApp?.initData||!webApp.openTelegramLink)return;
  event.preventDefault();
@@ -79,5 +93,7 @@ document.querySelector('nav').addEventListener('click',async event=>{
  webApp.openTelegramLink(link.href);
  webApp.close();
 });
+window.noyaMetric?.('ready');
 </script>
+<script async src="./assets/telegram-web-app.js?v=20261123" onload="window.noyaMenuReady()"></script>
 </html>

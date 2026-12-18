@@ -10,7 +10,7 @@ body{margin:0;background:#101110}
 </style>
 </head><body class="noya-guided-home">
 <div id="noya-boot" role="status"><b>NOYA CLUB</b><p>Открываем клуб…</p>
-<div hidden><a href="/login">Войти в браузере</a><a href="#" id="noya-reload">Загрузить заново</a></div></div>
+<div hidden><a href="/login" target="_blank" rel="noopener noreferrer">Войти в браузере</a><a href="#" id="noya-reload">Загрузить заново</a></div></div>
 <script>
 (()=>{
  const start=Date.now(),seen=new Set();
@@ -18,7 +18,7 @@ body{margin:0;background:#101110}
   try{
    if(seen.has(event))return;
    seen.add(event);
-   const platform=window.Telegram?.WebApp?.platform||'';
+   const platform=window.Telegram?.WebApp?.platform||new URLSearchParams(location.hash.slice(1)).get('tgWebAppPlatform')||'';
    const kind=/^ios/.test(platform)?'ios':/^android/.test(platform)?'android':/^web/.test(platform)?'web':'other';
    const ms=Math.max(0,Math.min(99999,Date.now()-start));
    navigator.sendBeacon?.('/api/entry-metric',(location.pathname==='/club-menu.html'?'menu':'club')+' '+event+' '+kind+' '+ms);
@@ -37,7 +37,16 @@ body{margin:0;background:#101110}
   boot.querySelector('p').textContent='Загрузка затянулась. Попробуй ещё раз или открой страницу входа в Safari или Chrome.';
   boot.querySelector('div').hidden=false;
  },3000);
- try{window.TelegramWebviewProxy?.postEvent('web_app_ready','null')}catch{}
+ try{
+ const ready={eventType:'web_app_ready',eventData:''};
+ if(window.TelegramWebviewProxy)window.TelegramWebviewProxy.postEvent(ready.eventType,'""');
+ else if(window.external?.notify)window.external.notify(JSON.stringify(ready));
+ else if(window.parent!==window){
+  const notify=event=>window.parent.postMessage(JSON.stringify(event),'https://web.telegram.org');
+  notify({eventType:'iframe_ready',eventData:{reload_supported:false}});
+  notify(ready);
+ }
+}catch{}
 })();
 </script>
 <script src="./assets/noya-entry.js?v=3"></script><script src="./assets/telegram-web-app.js?v=20261123"></script><script>

@@ -35,6 +35,23 @@ test('start pages can render without blocking assets, including script failure r
  }
 });
 
+test('Telegram Web can show the menu and open the cabinet before SDK download',async()=>{
+ const {render}=require('../lib/noya-entry-page.cjs');
+ const html=render('club-menu.html');
+ assert.ok(require('node:zlib').gzipSync(html).length<4096);
+ assert.ok(html.indexOf('web_app_ready')<html.indexOf('<script async'));
+ const sent=[],urls=[];
+ const window={parent:{postMessage:(s,target)=>sent.push([JSON.parse(s).eventType,target])},addEventListener(){}};
+ let click;
+ const document={querySelector:()=>({addEventListener:(_,f)=>{click=f;}})};
+ const location={hash:'#tgWebAppData=sample&tgWebAppPlatform=web',assign:url=>urls.push(url)};
+ const ctx=vm.createContext({window,document,location,URLSearchParams});
+ for(const [,s] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(s,ctx);
+ assert.deepEqual(sent,[['iframe_ready','https://web.telegram.org'],['web_app_ready','https://web.telegram.org']]);
+ await click({target:{closest:()=>({getAttribute:()=>'/club.html?view=cabinet'})},preventDefault(){}});
+ assert.deepEqual(urls,['/club.html?view=cabinet'+location.hash]);
+});
+
 test('legacy support history survives restart and cleared history stays cleared',async t=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'noya-test-support-'));
  t.after(()=>fs.rm(root,{force:true,recursive:true}));
